@@ -3,6 +3,7 @@ import { relations } from "drizzle-orm";
 
 export const invoicesTable = pgTable("invoices", {
   id: serial("id").primaryKey(),
+  tenantId: integer("tenant_id").notNull().default(1),
   invoiceNumber: text("invoice_number").notNull(),
   customerId: integer("customer_id").notNull(),
   customerName: text("customer_name").notNull(),
