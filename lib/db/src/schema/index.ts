@@ -6,3 +6,4 @@ export * from "./inventory";
 export * from "./products";
 export * from "./activity";
 export * from "./invoices";
+export * from "./design";

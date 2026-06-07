@@ -9,6 +9,7 @@ import inventoryRouter from "./inventory.js";
 import productsRouter from "./products.js";
 import invoicesRouter from "./invoices.js";
 import trackRouter from "./track.js";
+import designRouter from "./design.js";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(inventoryRouter);
 router.use(productsRouter);
 router.use(invoicesRouter);
 router.use(trackRouter);
+router.use(designRouter);
 
 export default router;
