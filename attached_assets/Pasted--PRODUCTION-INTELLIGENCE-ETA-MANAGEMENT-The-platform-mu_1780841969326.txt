@@ -1,0 +1,284 @@
+---
+
+## PRODUCTION INTELLIGENCE & ETA MANAGEMENT
+
+The platform must include an intelligent production planning system.
+
+Every tailoring order should maintain:
+
+* AI Estimated Completion Date
+* Worker Estimated Completion Date
+* Customer Promised Delivery Date
+* Actual Completion Date
+
+The system must support three ETA sources:
+
+1. AI ETA
+
+Automatically calculate estimated completion based on:
+
+* Garment Type
+* Design Complexity
+* Embroidery Complexity
+* Number of Pieces
+* Assigned Worker
+* Historical Completion Time
+* Current Workload
+* Pending Queue
+* Festival Season Load
+* Staff Availability
+
+Display:
+
+* Estimated Completion Date
+* Confidence Score
+* Reasoning Factors
+
+Example:
+
+AI ETA:
+12 June 2026
+
+Confidence:
+87%
+
+Factors:
+
+* Similar orders average 5.2 days
+* Worker utilization 65%
+* Medium embroidery complexity
+
+2. Worker ETA
+
+Assigned worker manually enters:
+
+* Expected Start Date
+* Expected Completion Date
+* Remarks
+
+Example:
+
+Worker ETA:
+14 June 2026
+
+Remarks:
+Heavy hand embroidery work
+
+3. Customer Promise Date
+
+Boutique owner selects:
+
+* Final committed delivery date
+
+Customer Promise Date must always remain visible throughout the order lifecycle.
+
+---
+
+## PRODUCTION STAGES
+
+Track estimated and actual completion for:
+
+* Measurement
+* Fabric Allocation
+* Cutting
+* Embroidery
+* Stitching
+* Trial
+* Alteration
+* Finishing
+* Packing
+* Delivery
+
+For each stage store:
+
+* Planned Start Date
+* Planned End Date
+* Actual Start Date
+* Actual End Date
+* Assigned Staff
+* Status
+
+---
+
+## DYNAMIC ETA RE-CALCULATION
+
+Whenever a stage is delayed or completed early:
+
+Automatically recalculate:
+
+* Remaining ETA
+* Expected Delivery Date
+* Delay Risk
+
+Display timeline updates instantly.
+
+---
+
+## DELAY RISK ENGINE
+
+Generate:
+
+* Risk Score (0-100)
+* Predicted Delay Days
+* Bottleneck Detection
+
+Risk factors:
+
+* Staff overload
+* Inventory shortage
+* Embroidery backlog
+* Alteration backlog
+* Festival season demand
+* Worker leave
+
+Examples:
+
+Low Risk
+Medium Risk
+High Risk
+
+---
+
+## PRODUCTION CAPACITY PLANNING
+
+Track:
+
+* Orders Assigned
+* Orders In Progress
+* Orders Completed
+* Worker Capacity
+* Daily Throughput
+
+Calculate:
+
+* Available Capacity
+* Workload Forecast
+* Expected Backlog
+
+Before accepting a new order:
+
+Recommend:
+
+* Earliest Delivery Date
+* Safe Delivery Date
+* High-Risk Delivery Date
+
+---
+
+## WORKER PERFORMANCE ANALYTICS
+
+For every worker track:
+
+* Total Orders Completed
+* Average Completion Time
+* Average Delay
+* Average Early Completion
+* ETA Accuracy
+* Productivity Score
+* Rework Percentage
+* Alteration Percentage
+
+Generate rankings.
+
+---
+
+## CUSTOMER TRANSPARENCY
+
+Customer Portal should display:
+
+* Current Stage
+* Progress Percentage
+* Estimated Completion Date
+* Delivery Date
+* Delay Alerts
+
+Examples:
+
+Current Stage:
+Embroidery
+
+Progress:
+65%
+
+Expected Completion:
+12 June
+
+Expected Delivery:
+14 June
+
+---
+
+## AI LEARNING READY ARCHITECTURE
+
+For MVP:
+
+Use rule-based estimation.
+
+Examples:
+
+Simple Blouse:
+2 Days
+
+Designer Blouse:
+4 Days
+
+Bridal Blouse:
+7 Days
+
+Lehenga:
+10 Days
+
+Anarkali:
+6 Days
+
+Store historical data.
+
+Design architecture so future machine learning models can replace rule-based estimations without changing business logic.
+
+Use Strategy Pattern for ETA engines.
+
+---
+
+## DATABASE ADDITIONS
+
+orders
+
+* ai_estimated_completion_date
+* worker_estimated_completion_date
+* promised_delivery_date
+* actual_completion_date
+* eta_confidence_score
+* risk_score
+* predicted_delay_days
+
+Create tables:
+
+* production_stages
+* production_plans
+* eta_predictions
+* worker_performance
+* workload_forecasts
+* production_metrics
+
+---
+
+## DASHBOARD ADDITIONS
+
+Owner Dashboard:
+
+* Orders At Risk
+* Delayed Orders
+* Worker Capacity
+* Production Forecast
+* Average Delivery Accuracy
+* Predicted Revenue This Month
+* Upcoming Delivery Commitments
+
+Provide visual:
+
+* Gantt Timeline
+* Kanban Board
+* Production Calendar
+* Workload Heatmap
+
+The goal is to help boutique owners know not only where an order is, but when it is realistically expected to finish and whether it is likely to be delayed.

@@ -1,0 +1,619 @@
+Build a production-grade multi-tenant SaaS platform called "StitchFlow" for boutiques, tailoring shops, fashion designers, bridal studios, garment stores, and fashion retailers.
+
+MISSION
+
+Create a complete operating system for boutique businesses that manages:
+
+* Customers
+* Measurements
+* Style Library
+* Tailoring Orders
+* Ready-Made Garments
+* Inventory
+* Billing
+* Payments
+* QR/Barcode Tracking
+* WhatsApp Notifications
+* Staff Management
+* Reports
+
+The system should replace:
+
+* Paper measurement books
+* Manual order registers
+* Excel inventory sheets
+* Paper bills
+* WhatsApp-only tracking
+
+---
+
+## DEVICE STRATEGY
+
+The application must be:
+
+* Mobile First
+* Tablet Optimized
+* Desktop Responsive
+
+Primary Devices:
+
+* Android Phones
+* Android Tablets
+* iPhones
+* iPads
+
+Tablet experience should be optimized for:
+
+* Measurement capture
+* Billing
+* Order creation
+* Inventory management
+* Design selection
+
+---
+
+## TECH STACK
+
+Frontend:
+
+* React
+* TypeScript
+* Tailwind CSS
+* Shadcn UI
+* React Query
+* React Hook Form
+* Zod
+
+Backend:
+
+* Node.js
+* Express
+* TypeScript
+
+Database:
+
+* PostgreSQL
+
+Authentication:
+
+* JWT
+
+Storage:
+
+* AWS S3 Compatible Storage
+
+Deployment:
+
+* Docker
+* Docker Compose
+* AWS ECS Ready
+
+---
+
+## MULTI TENANT SAAS
+
+Each boutique gets:
+
+* Separate Workspace
+* Separate Staff
+* Separate Customers
+* Separate Inventory
+* Separate Branding
+
+Super Admin Features:
+
+* Tenant Management
+* Subscription Plans
+* Billing
+* Storage Limits
+* User Limits
+
+Subscription Plans:
+
+* Starter
+* Professional
+* Enterprise
+
+---
+
+## CUSTOMER CRM
+
+Customer Profile:
+
+* Customer ID
+* Name
+* Mobile
+* WhatsApp
+* Email
+* Address
+* DOB
+* Anniversary
+* Notes
+
+Features:
+
+* Customer Timeline
+* Purchase History
+* Tailoring History
+* Measurement History
+* Payment History
+* Customer Lifetime Value
+
+---
+
+## MEASUREMENT MANAGEMENT
+
+Templates:
+
+* Blouse
+* Kurti
+* Lehenga
+* Salwar
+* Men's Shirt
+* Men's Suit
+* Kids Wear
+
+Custom Template Builder
+
+Features:
+
+* Version History
+* Compare Measurements
+* PDF Export
+* Print Sheet
+* QR Linked Measurements
+
+Measurement Diagram UI:
+
+Human body illustration with clickable measurement points.
+
+---
+
+## STYLE BOOK
+
+Store:
+
+* Design Photos
+* Fabric Photos
+* Sketches
+* Videos
+* Final Garment Photos
+
+Categories:
+
+* Bridal
+* Casual
+* Party Wear
+* Traditional
+* Designer Collection
+
+Fields:
+
+* Neck Design
+* Sleeve Design
+* Fabric Type
+* Embroidery Type
+* Occasion
+
+Features:
+
+* Search
+* Tagging
+* Favorites
+* Repeat Design Creation
+
+---
+
+## TAILORING ORDER MANAGEMENT
+
+Create Custom Orders:
+
+Fields:
+
+* Order Number
+* Customer
+* Delivery Date
+* Assigned Staff
+* Priority
+
+Workflow:
+
+Order Created
+Measurement Taken
+Fabric Received
+Cutting
+Embroidery
+Stitching
+Trial
+Alteration
+Ready
+Delivered
+
+Features:
+
+* Kanban Board
+* Timeline View
+* QR Tracking
+* Staff Assignment
+* Delivery Reminder
+
+---
+
+## READY-MADE GARMENT MANAGEMENT
+
+Support Retail Inventory
+
+Products:
+
+* Sarees
+* Kurtis
+* Gowns
+* Dresses
+* Kids Wear
+* Accessories
+
+Product Fields:
+
+* SKU
+* Barcode
+* Product Name
+* Category
+* Brand
+* Color
+* Size
+* MRP
+* Selling Price
+* Stock Quantity
+* Images
+
+Features:
+
+* Barcode Scanning
+* Stock Management
+* Retail Billing
+* Returns
+* Exchanges
+
+---
+
+## INVENTORY MANAGEMENT
+
+Inventory Types:
+
+1. Raw Materials
+
+* Fabric Rolls
+* Laces
+* Buttons
+* Threads
+* Zippers
+* Hooks
+* Accessories
+
+2. Finished Goods
+
+* Ready-Made Garments
+* Fashion Accessories
+
+3. Work In Progress
+
+* Cutting
+* Stitching
+* Trial
+* Alteration
+
+Features:
+
+* Stock In
+* Stock Out
+* Stock Transfer
+* Low Stock Alerts
+* Inventory Valuation
+* Fabric Reservation Against Orders
+
+---
+
+## BARCODE & QR TRACKING
+
+Generate:
+
+* QR Codes
+* Barcodes
+
+Attach To:
+
+* Orders
+* Fabric Bundles
+* Garments
+
+Scanning Should:
+
+* Open Order Details
+* Update Status
+* View Measurements
+* View Assigned Staff
+
+---
+
+## POS BILLING SYSTEM
+
+Support:
+
+* Retail Billing
+* Tailoring Billing
+
+Invoice Features:
+
+* GST
+* Discounts
+* Advance Payments
+* Partial Payments
+* Due Tracking
+
+Payment Modes:
+
+* Cash
+* UPI
+* Card
+* Bank Transfer
+
+Generate:
+
+* PDF Invoice
+* Thermal Receipt
+
+---
+
+## CUSTOMER PORTAL
+
+Customer Tracking Page
+
+Features:
+
+* Track Order Status
+* View Delivery Date
+* View Progress Timeline
+* View Trial Schedule
+* Download Invoice
+
+Public URL:
+
+/track/order-id
+
+---
+
+## WHATSAPP AUTOMATION
+
+Templates:
+
+* Order Confirmation
+* Measurement Confirmation
+* Trial Reminder
+* Ready For Delivery
+* Delivery Confirmation
+* Feedback Request
+
+Prepare Integration For:
+
+* WhatsApp Cloud API
+* AiSensy
+* Interakt
+* Twilio
+
+---
+
+## STAFF MANAGEMENT
+
+Roles:
+
+* Owner
+* Manager
+* Reception
+* Designer
+* Tailor
+* Embroidery Staff
+* Delivery Staff
+
+Track:
+
+* Assigned Orders
+* Completed Orders
+* Productivity
+* Attendance
+
+---
+
+## ANALYTICS DASHBOARD
+
+Metrics:
+
+* Daily Sales
+* Monthly Revenue
+* Pending Orders
+* Overdue Deliveries
+* Top Customers
+* Top Selling Products
+* Staff Productivity
+* Inventory Value
+
+---
+
+## REPORTS
+
+Generate:
+
+* Sales Report
+* GST Report
+* Inventory Report
+* Customer Report
+* Staff Productivity Report
+* Tailoring Order Report
+
+Export:
+
+* PDF
+* Excel
+
+---
+
+## AI ROADMAP READY
+
+Prepare Architecture For:
+
+* AI Measurement Extraction
+* AI Design Recommendation
+* AI Fabric Matching
+* AI Search
+* AI Virtual Try-On
+
+Do not implement AI yet.
+
+Design clean extension points.
+
+---
+
+## DATABASE DESIGN
+
+Create normalized PostgreSQL schema.
+
+Tables:
+
+* tenants
+* subscriptions
+* users
+* roles
+* permissions
+* customers
+* customer_addresses
+* measurements
+* measurement_templates
+* measurement_versions
+* styles
+* style_images
+* products
+* product_variants
+* inventory
+* inventory_transactions
+* orders
+* order_items
+* order_status_logs
+* work_orders
+* payments
+* invoices
+* invoice_items
+* deliveries
+* notifications
+* staff
+* audit_logs
+
+Add:
+
+* Foreign Keys
+* Indexes
+* Soft Delete
+* Audit Fields
+
+---
+
+## SOFTWARE ENGINEERING STANDARDS
+
+Apply SOLID Principles
+
+* Single Responsibility
+* Open Closed
+* Liskov Substitution
+* Interface Segregation
+* Dependency Inversion
+
+Apply:
+
+* DRY
+* KISS
+* YAGNI
+
+Architecture:
+
+UI Layer
+Application Layer
+Domain Layer
+Infrastructure Layer
+
+Use:
+
+* Repository Pattern
+* Service Layer Pattern
+* Factory Pattern
+* Dependency Injection
+
+Feature-Based Folder Structure
+
+Strict TypeScript
+
+No "any" types.
+
+---
+
+## SECURITY
+
+Implement:
+
+* JWT Authentication
+* Role Based Access Control
+* Password Hashing
+* Rate Limiting
+* Input Validation
+* SQL Injection Protection
+* XSS Protection
+
+---
+
+## TESTING
+
+Backend:
+
+* Unit Tests
+* Integration Tests
+
+Frontend:
+
+* Component Tests
+* Hook Tests
+
+Target Coverage:
+
+80%+
+
+---
+
+## DOCUMENTATION
+
+Generate:
+
+* ER Diagram
+* Architecture Diagram
+* API Documentation
+* Swagger/OpenAPI
+* Setup Guide
+* Deployment Guide
+* Docker Configuration
+* Seed Data
+
+---
+
+## EXPECTED OUTPUT
+
+Generate a complete production-ready codebase with:
+
+* Database Schema
+* Backend APIs
+* Frontend Screens
+* Mobile-Friendly UI
+* Authentication
+* Billing
+* Inventory
+* Tailoring Workflow
+* Ready-Made Product Management
+* Customer Portal
+* Reporting
+
+The code should be suitable for commercial SaaS deployment serving thousands of boutiques and fashion businesses.

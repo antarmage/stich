@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "StitchFlow"
+version = "1.0.0"
+id = "artifacts/stitchflow"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25030
+
+[services.development]
+run = "pnpm --filter @workspace/stitchflow run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/stitchflow", "run", "build" ]
+publicDir = "artifacts/stitchflow/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25030"
+BASE_PATH = "/"
