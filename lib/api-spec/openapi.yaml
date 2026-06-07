@@ -30,6 +30,10 @@ tags:
     description: Staff management
   - name: track
     description: Public order tracking
+  - name: designs
+    description: Customer design references
+  - name: storage
+    description: Object storage upload and serving
 
 paths:
   /healthz:
@@ -409,6 +413,105 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Measurement"
+
+  # CUSTOMER DESIGNS
+  /customers/{customerId}/designs:
+    get:
+      operationId: listCustomerDesigns
+      tags: [designs]
+      summary: List design references for a customer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of design references
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerDesign"
+    post:
+      operationId: createCustomerDesign
+      tags: [designs]
+      summary: Save a design reference for a customer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerDesignInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerDesign"
+
+  /customers/{customerId}/designs/{designId}:
+    delete:
+      operationId: deleteCustomerDesign
+      tags: [designs]
+      summary: Delete a design reference
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: designId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # OBJECT STORAGE
+  /storage/uploads/request-url:
+    post:
+      tags: [storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+  /storage/objects/{objectPath}:
+    get:
+      tags: [storage]
+      operationId: getStorageObject
+      summary: Serve an uploaded object
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed
 
   # ORDERS
   /orders:
@@ -2023,3 +2126,56 @@ components:
             $ref: "#/components/schemas/ProductionStage"
         riskLevel:
           type: ["string", "null"]
+
+    # DESIGNS
+    CustomerDesign:
+      type: object
+      required: [id, customerId, objectPath, title, createdAt]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: integer
+        objectPath:
+          type: string
+        title:
+          type: string
+        tag:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CustomerDesignInput:
+      type: object
+      required: [objectPath, title]
+      properties:
+        objectPath:
+          type: string
+        title:
+          type: string
+        tag:
+          type: string
+        notes:
+          type: string
+
+    # STORAGE
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string

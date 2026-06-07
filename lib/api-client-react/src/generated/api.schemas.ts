@@ -547,6 +547,36 @@ export interface OrderTracking {
   riskLevel?: string | null;
 }
 
+export interface CustomerDesign {
+  id: number;
+  customerId: number;
+  objectPath: string;
+  title: string;
+  /** @nullable */
+  tag?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface CustomerDesignInput {
+  objectPath: string;
+  title: string;
+  tag?: string;
+  notes?: string;
+}
+
+export interface UploadUrlRequest {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+}
+
 export type ListCustomersParams = {
 search?: string;
 page?: number;

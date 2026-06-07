@@ -39,3 +39,21 @@ export const measurementsRelations = relations(measurementsTable, ({ one }) => (
     references: [customersTable.id],
   }),
 }));
+
+export const customerDesignsTable = pgTable("customer_designs", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customersTable.id, { onDelete: "cascade" }),
+  tenantId: integer("tenant_id").notNull(),
+  objectPath: text("object_path").notNull(),
+  title: text("title").notNull().default("Design"),
+  tag: text("tag"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customerDesignsRelations = relations(customerDesignsTable, ({ one }) => ({
+  customer: one(customersTable, {
+    fields: [customerDesignsTable.customerId],
+    references: [customersTable.id],
+  }),
+}));

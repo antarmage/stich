@@ -375,6 +375,72 @@ export const UpdateMeasurementResponse = zod.object({
 
 
 /**
+ * @summary List design references for a customer
+ */
+export const ListCustomerDesignsParams = zod.object({
+  "customerId": zod.coerce.number()
+})
+
+export const ListCustomerDesignsResponseItem = zod.object({
+  "id": zod.number(),
+  "customerId": zod.number(),
+  "objectPath": zod.string(),
+  "title": zod.string(),
+  "tag": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListCustomerDesignsResponse = zod.array(ListCustomerDesignsResponseItem)
+
+
+/**
+ * @summary Save a design reference for a customer
+ */
+export const CreateCustomerDesignParams = zod.object({
+  "customerId": zod.coerce.number()
+})
+
+export const CreateCustomerDesignBody = zod.object({
+  "objectPath": zod.string(),
+  "title": zod.string(),
+  "tag": zod.string().optional(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete a design reference
+ */
+export const DeleteCustomerDesignParams = zod.object({
+  "customerId": zod.coerce.number(),
+  "designId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+
+/**
  * @summary List tailoring orders
  */
 export const ListOrdersQueryParams = zod.object({

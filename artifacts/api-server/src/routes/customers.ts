@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq, ilike, sql, desc } from "drizzle-orm";
-import { db, customersTable, measurementsTable, ordersTable, activityLogTable, invoicesTable } from "@workspace/db";
+import { db, customersTable, measurementsTable, ordersTable, activityLogTable, invoicesTable, customerDesignsTable } from "@workspace/db";
 import { requireAuth, type AuthRequest } from "../middlewares/auth.js";
 
 const router: IRouter = Router();
@@ -185,6 +185,51 @@ router.patch("/measurements/:id", async (req, res): Promise<void> => {
   const [m] = await db.update(measurementsTable).set({ ...(garmentType ? { garmentType } : {}), ...(values ? { values } : {}), ...(notes !== undefined ? { notes } : {}) }).where(eq(measurementsTable.id, id)).returning();
   if (!m) { res.status(404).json({ error: "Not found" }); return; }
   res.json({ ...m, createdAt: m.createdAt.toISOString() });
+});
+
+// ── Customer designs ─────────────────────────────────────────────────────────
+
+router.get("/customers/:customerId/designs", async (req, res): Promise<void> => {
+  const { tenantId } = (req as unknown as AuthRequest).user;
+  const customerId = parseInt(req.params["customerId"] ?? "");
+  if (isNaN(customerId)) { res.status(400).json({ error: "Invalid customerId" }); return; }
+
+  const rows = await db
+    .select()
+    .from(customerDesignsTable)
+    .where(and(eq(customerDesignsTable.customerId, customerId), eq(customerDesignsTable.tenantId, tenantId)))
+    .orderBy(desc(customerDesignsTable.createdAt));
+
+  res.json(rows.map(r => ({ ...r, createdAt: r.createdAt.toISOString() })));
+});
+
+router.post("/customers/:customerId/designs", async (req, res): Promise<void> => {
+  const { tenantId } = (req as unknown as AuthRequest).user;
+  const customerId = parseInt(req.params["customerId"] ?? "");
+  if (isNaN(customerId)) { res.status(400).json({ error: "Invalid customerId" }); return; }
+
+  const { objectPath, title, tag, notes } = req.body as { objectPath: string; title: string; tag?: string; notes?: string };
+  if (!objectPath || !title) { res.status(400).json({ error: "objectPath and title are required" }); return; }
+
+  const [row] = await db
+    .insert(customerDesignsTable)
+    .values({ customerId, tenantId, objectPath, title, tag, notes })
+    .returning();
+
+  res.status(201).json({ ...row, createdAt: row.createdAt.toISOString() });
+});
+
+router.delete("/customers/:customerId/designs/:designId", async (req, res): Promise<void> => {
+  const { tenantId } = (req as unknown as AuthRequest).user;
+  const customerId = parseInt(req.params["customerId"] ?? "");
+  const designId = parseInt(req.params["designId"] ?? "");
+  if (isNaN(customerId) || isNaN(designId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  await db
+    .delete(customerDesignsTable)
+    .where(and(eq(customerDesignsTable.id, designId), eq(customerDesignsTable.customerId, customerId), eq(customerDesignsTable.tenantId, tenantId)));
+
+  res.status(204).end();
 });
 
 export default router;

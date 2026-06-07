@@ -9,6 +9,8 @@
 export * from './activityItem';
 export * from './authResponse';
 export * from './customer';
+export * from './customerDesign';
+export * from './customerDesignInput';
 export * from './customerInput';
 export * from './customerListResponse';
 export * from './customerStats';
@@ -61,5 +63,7 @@ export * from './staffMember';
 export * from './staffPerformance';
 export * from './staffUpdate';
 export * from './tenantRegistrationInput';
+export * from './uploadUrlRequest';
+export * from './uploadUrlResponse';
 export * from './user';
 export * from './workerCapacity';
