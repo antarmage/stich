@@ -39,6 +39,7 @@ function RootLayoutNav() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* Order screens */}
       <Stack.Screen
         name="orders/[id]"
         options={{ title: "Order Details", headerBackTitle: "Back" }}
@@ -47,6 +48,7 @@ function RootLayoutNav() {
         name="orders/new"
         options={{ title: "New Order", presentation: "modal", headerBackTitle: "Cancel" }}
       />
+      {/* Customer screens */}
       <Stack.Screen
         name="customers/[id]"
         options={{ title: "Customer", headerBackTitle: "Back" }}
@@ -54,6 +56,21 @@ function RootLayoutNav() {
       <Stack.Screen
         name="customers/new"
         options={{ title: "New Customer", presentation: "modal", headerBackTitle: "Cancel" }}
+      />
+      {/* Invoice screens */}
+      <Stack.Screen
+        name="invoices/[id]"
+        options={{ title: "Invoice", headerBackTitle: "Back" }}
+      />
+      {/* Inventory */}
+      <Stack.Screen
+        name="inventory"
+        options={{ headerShown: false }}
+      />
+      {/* Public order tracking — no auth required */}
+      <Stack.Screen
+        name="track/[orderNumber]"
+        options={{ headerShown: false }}
       />
     </Stack>
   );

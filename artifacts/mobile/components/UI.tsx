@@ -38,7 +38,7 @@ export function StatCard({ label, value, icon, color, onPress }: StatCardProps) 
       ]}
     >
       <View style={[styles.statIconBox, { backgroundColor: accent + "18" }]}>
-        <Feather name={icon as Parameters<typeof Feather>[0]["name"]} size={18} color={accent} />
+        <Feather name={icon as React.ComponentProps<typeof Feather>["name"]} size={18} color={accent} />
       </View>
       <Text style={[styles.statValue, { color: colors.foreground }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{label}</Text>
@@ -114,7 +114,7 @@ export function EmptyState({ icon, title, message, action }: EmptyStateProps) {
     <View style={styles.emptyContainer}>
       <View style={[styles.emptyIconBox, { backgroundColor: colors.muted }]}>
         <Feather
-          name={icon as Parameters<typeof Feather>[0]["name"]}
+          name={icon as React.ComponentProps<typeof Feather>["name"]}
           size={32}
           color={colors.mutedForeground}
         />
@@ -204,7 +204,7 @@ export function FAB({ onPress, icon = "plus" }: FABProps) {
         },
       ]}
     >
-      <Feather name={icon as Parameters<typeof Feather>[0]["name"]} size={24} color={colors.primaryForeground} />
+      <Feather name={icon as React.ComponentProps<typeof Feather>["name"]} size={24} color={colors.primaryForeground} />
     </Pressable>
   );
 }

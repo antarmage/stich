@@ -16,9 +16,7 @@ import colors from "@/constants/colors";
  */
 export function useColors() {
   const scheme = useColorScheme();
-  const palette =
-    scheme === "dark" && "dark" in colors
-      ? (colors as Record<string, typeof colors.light>).dark
-      : colors.light;
+  const darkPalette = (colors as typeof colors & { dark?: typeof colors.light }).dark;
+  const palette = scheme === "dark" && darkPalette ? darkPalette : colors.light;
   return { ...palette, radius: colors.radius };
 }

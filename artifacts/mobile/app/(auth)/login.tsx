@@ -47,7 +47,7 @@ export default function LoginScreen() {
     try {
       const res = await loginMutation.mutateAsync({ data: { email: email.trim(), password } });
       await setAuth(res.token, res.user);
-      router.replace("/(tabs)/");
+      router.replace("/(tabs)");
     } catch {
       Alert.alert("Login failed", "Invalid email or password. Please try again.");
     }
@@ -69,7 +69,7 @@ export default function LoginScreen() {
         },
       });
       await setAuth(res.token, res.user);
-      router.replace("/(tabs)/");
+      router.replace("/(tabs)");
     } catch {
       Alert.alert("Registration failed", "Could not create your account. Please try again.");
     }

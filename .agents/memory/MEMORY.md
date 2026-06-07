@@ -1,3 +1,6 @@
 - [Orval mutation wrapper](orval-mutation-wrapper.md) — all Orval-generated mutations take `{ data: InputType }`, NOT the raw input directly
-- [Mobile auth flow](mobile-auth-flow.md) — JWT in AsyncStorage, setAuthTokenGetter wired in AuthContext useEffect, app/index.tsx does auth redirect
+- [Mobile auth flow](mobile-auth-flow.md) — JWT in SecureStore, setAuthTokenGetter wired in AuthContext useEffect, app/index.tsx does auth redirect AND (tabs)/_layout.tsx guards the group
 - [StyleSheet pitfall](stylesheet-pitfall.md) — duplicate keys in StyleSheet.create cause "Invalid value used as weak map key"; string values (e.g. hex colors) as style values crash the app
+- [Feather icon type cast](feather-icon-cast.md) — use `React.ComponentProps<typeof Feather>["name"]` not `Parameters<typeof Feather>[0]["name"]` — Feather is a class component, not a plain function
+- [Expo router path trailing slash](expo-router-trailing-slash.md) — `"/(tabs)/"` is invalid in typed expo-router; use `"/(tabs)"` without trailing slash
+- [API schema field names](api-schema-fields.md) — actual schema field names differ from intuitive names; always grep api.schemas.ts before using field names

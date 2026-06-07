@@ -8,6 +8,6 @@ export default function Index() {
 
   if (!isLoaded) return <View style={{ flex: 1 }} />;
 
-  if (token) return <Redirect href="/(tabs)/" />;
+  if (token) return <Redirect href="/(tabs)" />;
   return <Redirect href="/(auth)/login" />;
 }
