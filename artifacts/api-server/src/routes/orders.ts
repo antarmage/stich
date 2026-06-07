@@ -2,25 +2,126 @@ import { Router, type IRouter } from "express";
 import { and, eq, ne, sql, desc, ilike } from "drizzle-orm";
 import { db, ordersTable, customersTable, staffTable, productionStagesTable, activityLogTable } from "@workspace/db";
 import { requireAuth, type AuthRequest } from "../middlewares/auth.js";
+import { getETAEngine } from "../lib/eta-engine.js";
+import { calculateRiskScore } from "../lib/risk-engine.js";
 
 const router: IRouter = Router();
 router.use(requireAuth);
 
-const DEFAULT_STAGES = ["Cutting", "Stitching", "Finishing", "Quality Check"];
+const ALL_STAGES = [
+  { name: "Measurement",       durationPct: 0.05 },
+  { name: "Fabric Allocation", durationPct: 0.05 },
+  { name: "Cutting",           durationPct: 0.12 },
+  { name: "Embroidery",        durationPct: 0.18 },
+  { name: "Stitching",         durationPct: 0.25 },
+  { name: "Trial",             durationPct: 0.07 },
+  { name: "Alteration",        durationPct: 0.10 },
+  { name: "Finishing",         durationPct: 0.08 },
+  { name: "Packing",           durationPct: 0.05 },
+  { name: "Delivery",          durationPct: 0.05 },
+];
 
 const KANBAN_STATUSES = [
-  { status: "received", label: "Received" },
-  { status: "cutting", label: "Cutting" },
-  { status: "stitching", label: "Stitching" },
-  { status: "finishing", label: "Finishing" },
+  { status: "received",      label: "Received" },
+  { status: "cutting",       label: "Cutting" },
+  { status: "stitching",     label: "Stitching" },
+  { status: "finishing",     label: "Finishing" },
   { status: "quality-check", label: "Quality Check" },
-  { status: "ready", label: "Ready" },
-  { status: "delivered", label: "Delivered" },
+  { status: "ready",         label: "Ready" },
+  { status: "delivered",     label: "Delivered" },
 ];
+
+function addWorkingDays(startDate: Date, workDays: number): string {
+  if (workDays <= 0) return startDate.toISOString().slice(0, 10);
+  let count = 0;
+  const d = new Date(startDate);
+  while (count < workDays) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0) count++;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+async function getWorkerUtilization(staffId: number, tenantId: number): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(ordersTable)
+    .where(
+      and(
+        eq(ordersTable.assignedStaffId, staffId),
+        eq(ordersTable.tenantId, tenantId),
+        sql`status NOT IN ('delivered','cancelled')`,
+      ),
+    );
+  return Math.min(1, (row?.count ?? 0) / 8);
+}
+
+async function computeAndPersistETA(orderId: number, tenantId: number): Promise<void> {
+  const order = await db.query.ordersTable.findFirst({
+    where: and(eq(ordersTable.id, orderId), eq(ordersTable.tenantId, tenantId)),
+  });
+  if (!order || ["delivered", "cancelled"].includes(order.status)) return;
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const workerUtilizationRate = order.assignedStaffId
+    ? await getWorkerUtilization(order.assignedStaffId, tenantId)
+    : 0.5;
+
+  const stages = await db.select().from(productionStagesTable).where(eq(productionStagesTable.orderId, orderId));
+  const stagesOverdue = stages.filter(
+    s => s.status !== "completed" && s.plannedEndDate && s.plannedEndDate < today,
+  ).length;
+
+  const etaEngine = getETAEngine();
+  const etaResult = etaEngine.calculate({
+    garmentType: order.garmentType,
+    garmentComplexity: order.garmentComplexity ?? "medium",
+    embroideryComplexity: order.embroideryComplexity ?? "none",
+    numberOfPieces: order.numberOfPieces ?? 1,
+    workerUtilizationRate,
+  });
+
+  const completedStages = stages.filter(s => s.status === "completed").length;
+  const totalStages = stages.length || 1;
+  const remainingPct = 1 - completedStages / totalStages;
+  const remainingDays = Math.max(1, Math.ceil(etaResult.estimatedDays * remainingPct));
+  const adjustedCompletion = addWorkingDays(new Date(), remainingDays);
+
+  const riskResult = calculateRiskScore({
+    promisedDeliveryDate: order.promisedDeliveryDate,
+    aiEstimatedCompletionDate: adjustedCompletion,
+    workerUtilizationRate,
+    stagesOverdue,
+    assignedStaffId: order.assignedStaffId,
+    embroideryComplexity: order.embroideryComplexity,
+  });
+
+  await db.update(ordersTable).set({
+    aiEstimatedCompletionDate: adjustedCompletion,
+    etaConfidenceScore: etaResult.confidenceScore,
+    riskScore: riskResult.riskScore,
+    predictedDelayDays: riskResult.predictedDelayDays,
+  }).where(eq(ordersTable.id, orderId));
+}
+
+function planStageDates(startDate: Date, totalDays: number): Array<{ plannedStartDate: string; plannedEndDate: string }> {
+  let cursor = new Date(startDate);
+  return ALL_STAGES.map(s => {
+    const stageDays = Math.max(1, Math.ceil(totalDays * s.durationPct));
+    const plannedStartDate = cursor.toISOString().slice(0, 10);
+    const plannedEndDate = addWorkingDays(cursor, stageDays);
+    cursor = new Date(plannedEndDate);
+    cursor.setDate(cursor.getDate() + 1);
+    return { plannedStartDate, plannedEndDate };
+  });
+}
 
 async function formatOrder(o: typeof ordersTable.$inferSelect) {
   const customer = await db.query.customersTable.findFirst({ where: eq(customersTable.id, o.customerId) });
-  const staff = o.assignedStaffId ? await db.query.staffTable.findFirst({ where: eq(staffTable.id, o.assignedStaffId) }) : null;
+  const staff = o.assignedStaffId
+    ? await db.query.staffTable.findFirst({ where: eq(staffTable.id, o.assignedStaffId) })
+    : null;
   return {
     ...o,
     customerName: customer?.name ?? "",
@@ -30,15 +131,18 @@ async function formatOrder(o: typeof ordersTable.$inferSelect) {
   };
 }
 
-function nextOrderNumber(count: number, tenantId: number): string {
+function nextOrderNumber(count: number): string {
   const year = new Date().getFullYear();
   return `SF-${year}-${String(count + 1).padStart(4, "0")}`;
 }
 
-// Kanban must be before /orders/:id to avoid route shadowing
 router.get("/orders/kanban", async (req, res): Promise<void> => {
   const { tenantId } = (req as unknown as AuthRequest).user;
-  const all = await db.select().from(ordersTable).where(and(eq(ordersTable.tenantId, tenantId), ne(ordersTable.status, "cancelled"))).orderBy(desc(ordersTable.createdAt));
+  const all = await db
+    .select()
+    .from(ordersTable)
+    .where(and(eq(ordersTable.tenantId, tenantId), ne(ordersTable.status, "cancelled")))
+    .orderBy(desc(ordersTable.createdAt));
 
   const columns = await Promise.all(
     KANBAN_STATUSES.map(async col => ({
@@ -49,6 +153,35 @@ router.get("/orders/kanban", async (req, res): Promise<void> => {
   );
 
   res.json({ columns });
+});
+
+router.get("/orders/delivery-recommendation", async (req, res): Promise<void> => {
+  const { tenantId } = (req as unknown as AuthRequest).user;
+  const { garmentType, garmentComplexity, embroideryComplexity, numberOfPieces, assignedStaffId } = req.query as Record<string, string>;
+
+  if (!garmentType) { res.status(400).json({ error: "garmentType required" }); return; }
+
+  const staffId = assignedStaffId ? parseInt(assignedStaffId) : undefined;
+  const workerUtilizationRate = staffId ? await getWorkerUtilization(staffId, tenantId) : 0.5;
+
+  const etaEngine = getETAEngine();
+  const result = etaEngine.calculate({
+    garmentType,
+    garmentComplexity: garmentComplexity ?? "medium",
+    embroideryComplexity: embroideryComplexity ?? "none",
+    numberOfPieces: numberOfPieces ? parseInt(numberOfPieces) : 1,
+    workerUtilizationRate,
+  });
+
+  res.json({
+    estimatedDays: result.estimatedDays,
+    earliestDate: result.earliestDate,
+    safeDate: result.safeDate,
+    highRiskDate: result.highRiskDate,
+    confidenceScore: result.confidenceScore,
+    factors: result.factors,
+    workerUtilizationRate: Math.round(workerUtilizationRate * 100),
+  });
 });
 
 router.get("/orders", async (req, res): Promise<void> => {
@@ -66,32 +199,58 @@ router.get("/orders", async (req, res): Promise<void> => {
 
   if (search) {
     const s = search.toLowerCase();
-    const matchingCustomers = await db.select({ id: customersTable.id }).from(customersTable)
+    const matchingCustomers = await db
+      .select({ id: customersTable.id })
+      .from(customersTable)
       .where(and(eq(customersTable.tenantId, tenantId), ilike(customersTable.name, `%${search}%`)));
     const cids = new Set(matchingCustomers.map(c => c.id));
     rows = rows.filter(r => r.orderNumber.toLowerCase().includes(s) || cids.has(r.customerId) || r.garmentType.toLowerCase().includes(s));
   }
 
   const total = rows.length;
-  const page_rows = rows.slice(offset, offset + limit);
-  const data = await Promise.all(page_rows.map(formatOrder));
+  const data = await Promise.all(rows.slice(offset, offset + limit).map(formatOrder));
   res.json({ data, total, page, limit });
 });
 
 router.post("/orders", async (req, res): Promise<void> => {
   const { tenantId } = (req as unknown as AuthRequest).user;
-  const { customerId, garmentType, description, priority, assignedStaffId, promisedDeliveryDate, advanceAmount, totalAmount, notes } = req.body as {
-    customerId: number; garmentType: string; priority: string; description?: string;
+  const {
+    customerId, garmentType, description, priority, assignedStaffId,
+    promisedDeliveryDate, advanceAmount, totalAmount, notes,
+    garmentComplexity, embroideryComplexity, numberOfPieces,
+  } = req.body as {
+    customerId: number; garmentType: string; priority?: string; description?: string;
     assignedStaffId?: number; promisedDeliveryDate?: string; advanceAmount?: number; totalAmount?: number; notes?: string;
+    garmentComplexity?: string; embroideryComplexity?: string; numberOfPieces?: number;
   };
 
   if (!customerId || !garmentType) { res.status(400).json({ error: "customerId and garmentType required" }); return; }
 
-  const [countRow] = await db.select({ count: sql<number>`count(*)::int` }).from(ordersTable).where(eq(ordersTable.tenantId, tenantId));
-  const orderNumber = nextOrderNumber(countRow?.count ?? 0, tenantId);
-
   const customer = await db.query.customersTable.findFirst({ where: eq(customersTable.id, customerId) });
   if (!customer) { res.status(404).json({ error: "Customer not found" }); return; }
+
+  const [countRow] = await db.select({ count: sql<number>`count(*)::int` }).from(ordersTable).where(eq(ordersTable.tenantId, tenantId));
+  const orderNumber = nextOrderNumber(countRow?.count ?? 0);
+
+  const workerUtilizationRate = assignedStaffId ? await getWorkerUtilization(assignedStaffId, tenantId) : 0.5;
+
+  const etaEngine = getETAEngine();
+  const etaResult = etaEngine.calculate({
+    garmentType,
+    garmentComplexity: garmentComplexity ?? "medium",
+    embroideryComplexity: embroideryComplexity ?? "none",
+    numberOfPieces: numberOfPieces ?? 1,
+    workerUtilizationRate,
+  });
+
+  const riskResult = calculateRiskScore({
+    promisedDeliveryDate: promisedDeliveryDate ?? null,
+    aiEstimatedCompletionDate: etaResult.estimatedCompletionDate,
+    workerUtilizationRate,
+    stagesOverdue: 0,
+    assignedStaffId: assignedStaffId ?? null,
+    embroideryComplexity: embroideryComplexity ?? "none",
+  });
 
   const [order] = await db.insert(ordersTable).values({
     tenantId, orderNumber, customerId,
@@ -100,14 +259,28 @@ router.post("/orders", async (req, res): Promise<void> => {
     priority: priority ?? "normal",
     assignedStaffId: assignedStaffId ?? null,
     promisedDeliveryDate: promisedDeliveryDate ?? null,
+    garmentComplexity: garmentComplexity ?? "medium",
+    embroideryComplexity: embroideryComplexity ?? "none",
+    numberOfPieces: numberOfPieces ?? 1,
+    aiEstimatedCompletionDate: etaResult.estimatedCompletionDate,
+    etaConfidenceScore: etaResult.confidenceScore,
+    riskScore: riskResult.riskScore,
+    predictedDelayDays: riskResult.predictedDelayDays,
     advanceAmount: advanceAmount ?? 0,
     totalAmount: totalAmount ?? 0,
     paidAmount: 0,
     notes,
   }).returning();
 
+  const stageDates = planStageDates(new Date(), etaResult.estimatedDays);
   await db.insert(productionStagesTable).values(
-    DEFAULT_STAGES.map(stageName => ({ orderId: order.id, stageName, status: "pending" })),
+    ALL_STAGES.map((s, i) => ({
+      orderId: order.id,
+      stageName: s.name,
+      status: "pending",
+      plannedStartDate: stageDates[i]!.plannedStartDate,
+      plannedEndDate: stageDates[i]!.plannedEndDate,
+    })),
   );
 
   await db.insert(activityLogTable).values({
@@ -135,14 +308,22 @@ router.patch("/orders/:id", async (req, res): Promise<void> => {
   const existing = await db.query.ordersTable.findFirst({ where: and(eq(ordersTable.id, id), eq(ordersTable.tenantId, tenantId)) });
   if (!existing) { res.status(404).json({ error: "Order not found" }); return; }
 
-  const { garmentType, description, priority, assignedStaffId, promisedDeliveryDate, advanceAmount, totalAmount, notes } = req.body as Partial<typeof ordersTable.$inferInsert>;
+  const { garmentType, description, priority, assignedStaffId, promisedDeliveryDate, advanceAmount, totalAmount, notes, garmentComplexity, embroideryComplexity, numberOfPieces } = req.body as Partial<typeof ordersTable.$inferInsert>;
   const [updated] = await db.update(ordersTable).set({
-    ...(garmentType ? { garmentType } : {}), ...(description !== undefined ? { description } : {}),
-    ...(priority ? { priority } : {}), ...(assignedStaffId !== undefined ? { assignedStaffId } : {}),
+    ...(garmentType ? { garmentType } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(priority ? { priority } : {}),
+    ...(assignedStaffId !== undefined ? { assignedStaffId } : {}),
     ...(promisedDeliveryDate !== undefined ? { promisedDeliveryDate } : {}),
-    ...(advanceAmount !== undefined ? { advanceAmount } : {}), ...(totalAmount !== undefined ? { totalAmount } : {}),
+    ...(advanceAmount !== undefined ? { advanceAmount } : {}),
+    ...(totalAmount !== undefined ? { totalAmount } : {}),
     ...(notes !== undefined ? { notes } : {}),
+    ...(garmentComplexity ? { garmentComplexity } : {}),
+    ...(embroideryComplexity ? { embroideryComplexity } : {}),
+    ...(numberOfPieces !== undefined ? { numberOfPieces } : {}),
   }).where(eq(ordersTable.id, id)).returning();
+
+  await computeAndPersistETA(id, tenantId);
   res.json(await formatOrder(updated));
 });
 
@@ -167,6 +348,8 @@ router.patch("/orders/:id/status", async (req, res): Promise<void> => {
 
   const [updated] = await db.update(ordersTable).set(updates).where(eq(ordersTable.id, id)).returning();
 
+  await computeAndPersistETA(id, tenantId);
+
   const customer = await db.query.customersTable.findFirst({ where: eq(customersTable.id, existing.customerId) });
   await db.insert(activityLogTable).values({
     tenantId, type: "order_status_changed",
@@ -180,7 +363,11 @@ router.patch("/orders/:id/status", async (req, res): Promise<void> => {
 router.patch("/orders/:id/eta", async (req, res): Promise<void> => {
   const { tenantId } = (req as unknown as AuthRequest).user;
   const id = parseInt(req.params["id"] ?? "");
-  const { workerEstimatedCompletionDate, promisedDeliveryDate } = req.body as { workerEstimatedCompletionDate?: string; promisedDeliveryDate?: string; etaRemarks?: string };
+  const { workerEstimatedCompletionDate, promisedDeliveryDate, workerEtaRemarks } = req.body as {
+    workerEstimatedCompletionDate?: string;
+    promisedDeliveryDate?: string;
+    workerEtaRemarks?: string;
+  };
 
   const existing = await db.query.ordersTable.findFirst({ where: and(eq(ordersTable.id, id), eq(ordersTable.tenantId, tenantId)) });
   if (!existing) { res.status(404).json({ error: "Order not found" }); return; }
@@ -188,8 +375,10 @@ router.patch("/orders/:id/eta", async (req, res): Promise<void> => {
   const [updated] = await db.update(ordersTable).set({
     ...(workerEstimatedCompletionDate !== undefined ? { workerEstimatedCompletionDate } : {}),
     ...(promisedDeliveryDate !== undefined ? { promisedDeliveryDate } : {}),
+    ...(workerEtaRemarks !== undefined ? { workerEtaRemarks } : {}),
   }).where(eq(ordersTable.id, id)).returning();
 
+  await computeAndPersistETA(id, tenantId);
   res.json(await formatOrder(updated));
 });
 
@@ -200,26 +389,52 @@ router.get("/orders/:id/stages", async (req, res): Promise<void> => {
   if (!order) { res.status(404).json({ error: "Order not found" }); return; }
 
   const stages = await db.select().from(productionStagesTable).where(eq(productionStagesTable.orderId, id));
-  res.json(stages.map(s => ({ ...s, assignedStaffName: null })));
+
+  const enriched = await Promise.all(stages.map(async s => {
+    const staff = s.assignedStaffId
+      ? await db.query.staffTable.findFirst({ where: eq(staffTable.id, s.assignedStaffId) })
+      : null;
+    return { ...s, assignedStaffName: staff?.name ?? null };
+  }));
+
+  res.json(enriched);
 });
 
 router.patch("/orders/:id/stages", async (req, res): Promise<void> => {
-  const { stageName, status, actualStartDate, actualEndDate, assignedStaffId, notes } = req.body as {
-    stageName: string; status: string; actualStartDate?: string; actualEndDate?: string; assignedStaffId?: number; notes?: string;
-  };
+  const { tenantId } = (req as unknown as AuthRequest).user;
   const orderId = parseInt(req.params["id"] ?? "");
+  const { stageName, status, plannedStartDate, plannedEndDate, actualStartDate, actualEndDate, assignedStaffId, notes } = req.body as {
+    stageName: string; status?: string;
+    plannedStartDate?: string; plannedEndDate?: string;
+    actualStartDate?: string; actualEndDate?: string;
+    assignedStaffId?: number; notes?: string;
+  };
 
-  const stage = await db.query.productionStagesTable.findFirst({ where: and(eq(productionStagesTable.orderId, orderId), eq(productionStagesTable.stageName, stageName)) });
+  const order = await db.query.ordersTable.findFirst({ where: and(eq(ordersTable.id, orderId), eq(ordersTable.tenantId, tenantId)) });
+  if (!order) { res.status(404).json({ error: "Order not found" }); return; }
+
+  const stage = await db.query.productionStagesTable.findFirst({
+    where: and(eq(productionStagesTable.orderId, orderId), eq(productionStagesTable.stageName, stageName)),
+  });
   if (!stage) { res.status(404).json({ error: "Stage not found" }); return; }
 
   const [updated] = await db.update(productionStagesTable).set({
-    status, ...(actualStartDate !== undefined ? { actualStartDate } : {}),
+    ...(status !== undefined ? { status } : {}),
+    ...(plannedStartDate !== undefined ? { plannedStartDate } : {}),
+    ...(plannedEndDate !== undefined ? { plannedEndDate } : {}),
+    ...(actualStartDate !== undefined ? { actualStartDate } : {}),
     ...(actualEndDate !== undefined ? { actualEndDate } : {}),
     ...(assignedStaffId !== undefined ? { assignedStaffId } : {}),
     ...(notes !== undefined ? { notes } : {}),
   }).where(eq(productionStagesTable.id, stage.id)).returning();
 
-  res.json({ ...updated, assignedStaffName: null });
+  await computeAndPersistETA(orderId, tenantId);
+
+  const staff = updated.assignedStaffId
+    ? await db.query.staffTable.findFirst({ where: eq(staffTable.id, updated.assignedStaffId) })
+    : null;
+
+  res.json({ ...updated, assignedStaffName: staff?.name ?? null });
 });
 
 export default router;
