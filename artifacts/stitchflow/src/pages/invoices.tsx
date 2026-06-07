@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, FileText, CreditCard, Trash2, Printer } from "lucide-react";
+import { Plus, FileText, CreditCard, Trash2, Printer, Lock } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListInvoicesQueryKey } from "@workspace/api-client-react";
@@ -60,6 +60,13 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         </div>
         <Badge className={`text-xs ${STATUS_COLORS[invoice.status] ?? "bg-gray-100"}`}>{invoice.status}</Badge>
       </div>
+
+      {invoice.status === "paid" && (
+        <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">
+          <Lock size={14} className="shrink-0" />
+          <span>This invoice is fully paid and locked. No further edits can be made.</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-muted rounded-lg p-3 text-center">

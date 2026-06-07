@@ -188,6 +188,11 @@ router.patch("/invoices/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  if (current.status === "paid") {
+    res.status(422).json({ error: "Invoice is fully paid and cannot be edited" });
+    return;
+  }
+
   const discount = parsed.data.discount ?? current.discount;
   const gstRate = parsed.data.gstRate ?? current.gstRate;
   const { gstAmount, total } = computeTotals(current.subtotal, discount, gstRate);
