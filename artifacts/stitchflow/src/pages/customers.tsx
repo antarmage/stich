@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useListCustomers, useCreateCustomer, useGetCustomer, useListMeasurements, useCreateMeasurement } from "@workspace/api-client-react";
 import type { Customer } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,22 +9,164 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight } from "lucide-react";
+import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight, BookOpen } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListCustomersQueryKey, getListMeasurementsQueryKey } from "@workspace/api-client-react";
 
 const GARMENT_TYPES = ["Blouse", "Salwar Kameez", "Lehenga", "Saree", "Kurta", "Blazer", "Shirt", "Trousers", "Dress"];
 
+// ─── Measurement fields per garment type ──────────────────────────────────────
+
 const DEFAULT_MEASUREMENTS: Record<string, string[]> = {
-  "Blouse": ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Blouse Length", "Neck Depth Front", "Neck Depth Back"],
+  "Blouse":        ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Blouse Length", "Neck Depth Front", "Neck Depth Back"],
   "Salwar Kameez": ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Kameez Length", "Salwar Length", "Calf"],
-  "Kurta": ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Length"],
-  "Shirt": ["Chest", "Waist", "Shoulder Width", "Sleeve Length", "Shirt Length", "Neck"],
-  "Trousers": ["Waist", "Hip", "Inseam", "Thigh", "Knee", "Bottom Width", "Rise"],
+  "Lehenga":       ["Waist", "Hip", "Lehenga Length", "Blouse Chest", "Blouse Length", "Shoulder Width", "Sleeve Length"],
+  "Saree":         ["Blouse Chest", "Blouse Waist", "Blouse Length", "Shoulder Width", "Sleeve Length", "Neck Depth Front", "Neck Depth Back"],
+  "Kurta":         ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Kurta Length"],
+  "Blazer":        ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Blazer Length", "Back Width"],
+  "Shirt":         ["Chest", "Waist", "Shoulder Width", "Sleeve Length", "Shirt Length", "Neck"],
+  "Trousers":      ["Waist", "Hip", "Inseam", "Thigh", "Knee", "Bottom Width", "Rise"],
+  "Dress":         ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Dress Length", "Back Width"],
 };
 
-function CustomerDetail({ id, onClose }: { id: number; onClose: () => void }) {
+// ─── Measurement guides — where & how to take each measurement ────────────────
+
+const MEASUREMENT_GUIDES: Record<string, { emoji: string; tip: string }> = {
+  "Chest":           { emoji: "📐", tip: "Around the fullest part of bust, tape parallel to floor. Do not pull tight." },
+  "Waist":           { emoji: "📐", tip: "Around the natural waistline — the narrowest point, ~1\" above the navel." },
+  "Hip":             { emoji: "📐", tip: "Around the fullest part of hips, roughly 7–9\" below the waist." },
+  "Shoulder Width":  { emoji: "📐", tip: "Across the back from one shoulder point to the other, at the base of neck." },
+  "Sleeve Length":   { emoji: "📐", tip: "From shoulder point down to the wrist, with arm slightly bent at elbow." },
+  "Blouse Length":   { emoji: "📐", tip: "From the nape of neck vertically down to desired blouse hem length." },
+  "Blouse Chest":    { emoji: "📐", tip: "Around the fullest part of bust, tape parallel to floor." },
+  "Blouse Waist":    { emoji: "📐", tip: "Around the natural waistline — narrowest point." },
+  "Neck Depth Front":{ emoji: "📐", tip: "From shoulder seam down to the desired front neckline depth." },
+  "Neck Depth Back": { emoji: "📐", tip: "From shoulder seam to desired back neckline depth (usually shallower than front)." },
+  "Kameez Length":   { emoji: "📐", tip: "From nape of neck to desired kameez hem (knee, mid-calf, etc.)." },
+  "Salwar Length":   { emoji: "📐", tip: "From waist to ankle (or desired length). Include waistband if applicable." },
+  "Lehenga Length":  { emoji: "📐", tip: "From waist to desired hem. Floor-length = waist to floor minus shoe heel." },
+  "Kurta Length":    { emoji: "📐", tip: "From nape of neck to desired kurta hem. Common: knee, mid-thigh." },
+  "Blazer Length":   { emoji: "📐", tip: "From nape of neck to desired back hem (usually wrist-level at sides)." },
+  "Shirt Length":    { emoji: "📐", tip: "From nape of neck to hem. Dress shirt: mid-fly. Casual: hip bone." },
+  "Dress Length":    { emoji: "📐", tip: "From highest shoulder point to desired hem (mini / knee / midi / maxi)." },
+  "Back Width":      { emoji: "📐", tip: "Across the back between underarm seams, taken 1\" below armhole." },
+  "Calf":            { emoji: "📐", tip: "Around the widest part of the calf muscle, kept straight." },
+  "Inseam":          { emoji: "📐", tip: "From crotch seam to hem along the inner leg." },
+  "Thigh":           { emoji: "📐", tip: "Around the widest part of the thigh, just below the crotch." },
+  "Knee":            { emoji: "📐", tip: "Around the knee at its widest point, leg slightly bent." },
+  "Bottom Width":    { emoji: "📐", tip: "The desired finished trouser opening (measured flat × 2 = circumference)." },
+  "Rise":            { emoji: "📐", tip: "From crotch seam to top of waistband, sitting down for accurate measure." },
+  "Neck":            { emoji: "📐", tip: "Around the base of neck where collar sits. Add ½\" for comfort." },
+};
+
+// ─── Standard size reference tables ──────────────────────────────────────────
+
+interface SizeRef { size: string; chest: string; waist: string; hip: string; }
+
+const SIZE_REFS: Record<string, SizeRef[]> = {
+  "Blouse": [
+    { size: "XS", chest: "32\"", waist: "26\"", hip: "35\"" },
+    { size: "S",  chest: "34\"", waist: "28\"", hip: "37\"" },
+    { size: "M",  chest: "36\"", waist: "30\"", hip: "39\"" },
+    { size: "L",  chest: "38\"", waist: "32\"", hip: "41\"" },
+    { size: "XL", chest: "40\"", waist: "34\"", hip: "43\"" },
+    { size: "XXL",chest: "42\"", waist: "36\"", hip: "45\"" },
+  ],
+  "Salwar Kameez": [
+    { size: "XS", chest: "32\"", waist: "26\"", hip: "34\"" },
+    { size: "S",  chest: "34\"", waist: "28\"", hip: "36\"" },
+    { size: "M",  chest: "36\"", waist: "30\"", hip: "38\"" },
+    { size: "L",  chest: "38\"", waist: "32\"", hip: "40\"" },
+    { size: "XL", chest: "40\"", waist: "34\"", hip: "42\"" },
+    { size: "XXL",chest: "42\"", waist: "36\"", hip: "44\"" },
+  ],
+  "Lehenga": [
+    { size: "XS", chest: "32\"", waist: "25\"", hip: "35\"" },
+    { size: "S",  chest: "34\"", waist: "27\"", hip: "37\"" },
+    { size: "M",  chest: "36\"", waist: "29\"", hip: "39\"" },
+    { size: "L",  chest: "38\"", waist: "31\"", hip: "41\"" },
+    { size: "XL", chest: "40\"", waist: "33\"", hip: "43\"" },
+    { size: "XXL",chest: "42\"", waist: "35\"", hip: "45\"" },
+  ],
+  "Trousers": [
+    { size: "26W", chest: "—",   waist: "26\"", hip: "34\"" },
+    { size: "28W", chest: "—",   waist: "28\"", hip: "36\"" },
+    { size: "30W", chest: "—",   waist: "30\"", hip: "38\"" },
+    { size: "32W", chest: "—",   waist: "32\"", hip: "40\"" },
+    { size: "34W", chest: "—",   waist: "34\"", hip: "42\"" },
+    { size: "36W", chest: "—",   waist: "36\"", hip: "44\"" },
+  ],
+  "Shirt": [
+    { size: "38",  chest: "38\"", waist: "34\"", hip: "—" },
+    { size: "40",  chest: "40\"", waist: "36\"", hip: "—" },
+    { size: "42",  chest: "42\"", waist: "38\"", hip: "—" },
+    { size: "44",  chest: "44\"", waist: "40\"", hip: "—" },
+    { size: "46",  chest: "46\"", waist: "42\"", hip: "—" },
+  ],
+};
+
+// ─── Measurement guide right panel ───────────────────────────────────────────
+
+function MeasurementGuidePanel({ fields, garmentType }: { fields: string[]; garmentType: string }) {
+  const sizeRef = SIZE_REFS[garmentType];
+
+  return (
+    <div className="space-y-4 border-l border-border pl-5">
+      <div className="flex items-center gap-1.5">
+        <BookOpen size={13} className="text-accent" />
+        <h3 className="text-sm font-semibold text-foreground">Measurement Guide</h3>
+      </div>
+
+      <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+        {fields.map(f => {
+          const guide = MEASUREMENT_GUIDES[f];
+          return (
+            <div key={f} className="p-2.5 rounded-lg bg-muted/60 border border-border/50">
+              <p className="text-xs font-semibold text-foreground mb-0.5">{guide?.emoji ?? "📏"} {f}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {guide?.tip ?? "Measure as appropriate for this garment."}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {sizeRef && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-foreground">Standard Size Reference</p>
+          <div className="overflow-hidden rounded-lg border border-border text-xs">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-muted/80">
+                  <th className="text-left px-2 py-1.5 text-muted-foreground font-medium">Size</th>
+                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Chest</th>
+                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Waist</th>
+                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Hip</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sizeRef.map((row, i) => (
+                  <tr key={row.size} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
+                    <td className="px-2 py-1.5 font-semibold text-foreground">{row.size}</td>
+                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.chest}</td>
+                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.waist}</td>
+                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.hip}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground/70">All measurements in inches</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Customer Detail ──────────────────────────────────────────────────────────
+
+function CustomerDetail({ id }: { id: number }) {
   const { data: customer } = useGetCustomer(id);
   const { data: measurements } = useListMeasurements(id);
   const { mutate: createMeasurement, isPending } = useCreateMeasurement();
@@ -115,45 +257,64 @@ function CustomerDetail({ id, onClose }: { id: number; onClose: () => void }) {
         </TabsContent>
       </Tabs>
 
+      {/* ── Record Measurement Dialog — two-panel layout ── */}
       <Dialog open={showMeasure} onOpenChange={setShowMeasure}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Record Measurement</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Ruler size={16} className="text-accent" />
+              Record Measurement — {customer.name}
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Garment type</Label>
-              <select
-                className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
-                value={garmentType}
-                onChange={e => { setGarmentType(e.target.value); setValues({}); }}
-              >
-                {GARMENT_TYPES.map(g => <option key={g} value={g}>{g}</option>)}
-              </select>
+
+          <div className="grid grid-cols-[1fr_240px] gap-0 py-2">
+            {/* Left: form */}
+            <div className="space-y-4 pr-5">
+              <div className="space-y-1.5">
+                <Label>Garment type</Label>
+                <select
+                  className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                  value={garmentType}
+                  onChange={e => { setGarmentType(e.target.value); setValues({}); }}
+                >
+                  {GARMENT_TYPES.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {fields.map(f => (
+                  <div key={f} className="space-y-1">
+                    <Label className="text-xs text-foreground">{f} <span className="text-muted-foreground font-normal">(inches)</span></Label>
+                    <Input
+                      type="number"
+                      step="0.25"
+                      placeholder="0.00"
+                      value={values[f] ?? ""}
+                      onChange={e => setValues(p => ({ ...p, [f]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Notes</Label>
+                <Textarea
+                  placeholder="Special fitting notes, posture details, alterations…"
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  rows={2}
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {fields.map(f => (
-                <div key={f} className="space-y-1">
-                  <Label className="text-xs">{f} (inches)</Label>
-                  <Input
-                    type="number"
-                    step="0.25"
-                    placeholder="0"
-                    value={values[f] ?? ""}
-                    onChange={e => setValues(p => ({ ...p, [f]: e.target.value }))}
-                  />
-                </div>
-              ))}
-            </div>
-            <div className="space-y-1.5">
-              <Label>Notes</Label>
-              <Textarea placeholder="Any special notes…" value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
-            </div>
+
+            {/* Right: guide panel */}
+            <MeasurementGuidePanel fields={fields} garmentType={garmentType} />
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowMeasure(false)}>Cancel</Button>
             <Button onClick={handleSaveMeasurement} disabled={isPending}>
-              {isPending ? "Saving…" : "Save"}
+              {isPending ? "Saving…" : "Save Measurements"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -161,6 +322,8 @@ function CustomerDetail({ id, onClose }: { id: number; onClose: () => void }) {
     </div>
   );
 }
+
+// ─── Main Customers Page ──────────────────────────────────────────────────────
 
 export default function CustomersPage() {
   const qc = useQueryClient();
@@ -256,7 +419,7 @@ export default function CustomersPage() {
           {selectedId ? (
             <Card>
               <CardContent className="p-5">
-                <CustomerDetail id={selectedId} onClose={() => setSelectedId(null)} />
+                <CustomerDetail id={selectedId} />
               </CardContent>
             </Card>
           ) : (
@@ -267,6 +430,7 @@ export default function CustomersPage() {
         </div>
       </div>
 
+      {/* Add Customer Dialog */}
       <Dialog open={showNew} onOpenChange={setShowNew}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
