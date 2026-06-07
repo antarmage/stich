@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { useGetOrdersKanban, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff } from "@workspace/api-client-react";
 import type { Order, KanbanColumn } from "@workspace/api-client-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2 } from "lucide-react";
+import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2, Sparkles } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { getGetOrdersKanbanQueryKey } from "@workspace/api-client-react";
@@ -32,6 +30,359 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
+// ─── Design templates per garment type ────────────────────────────────────────
+
+interface DesignTemplate {
+  name: string;
+  tag: string;
+  emoji: string;
+  fabricType?: string;
+  fabricColor?: string;
+  styleNotes?: string;
+  embellishments?: string;
+  liningDetails?: string;
+  colorPalette?: string;
+  designNotes?: string;
+}
+
+const DESIGN_TEMPLATES: Record<string, DesignTemplate[]> = {
+  Blouse: [
+    {
+      name: "Classic Silk Blouse",
+      tag: "Traditional",
+      emoji: "🪢",
+      fabricType: "Kanjivaram Silk",
+      styleNotes: "Round neck, short sleeves (elbow), back hook closure",
+      embellishments: "Zari border along hem and sleeve edges",
+      liningDetails: "Full cotton lining",
+    },
+    {
+      name: "Peplum Blouse",
+      tag: "Contemporary",
+      emoji: "🌸",
+      fabricType: "Brocade",
+      styleNotes: "Deep V-neck, peplum flare at waist, 3/4 sleeves",
+      embellishments: "Sequin work on bodice, contrast piping",
+      liningDetails: "Partial lining at bodice",
+    },
+    {
+      name: "Cold Shoulder",
+      tag: "Modern",
+      emoji: "✨",
+      fabricType: "Georgette",
+      styleNotes: "Cold shoulder cutouts, boat neck, full-length sleeves",
+      embellishments: "Minimal — contrast trim at cutouts",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Bridal Heavy Blouse",
+      tag: "Bridal",
+      emoji: "👑",
+      fabricType: "Raw Silk",
+      styleNotes: "Sweetheart neckline, full sleeves, back zipper",
+      embellishments: "Heavy kundan, stone work, zardozi embroidery throughout",
+      liningDetails: "Full satin lining",
+    },
+    {
+      name: "Halter Neck",
+      tag: "Party Wear",
+      emoji: "💫",
+      fabricType: "Net / Velvet",
+      styleNotes: "Halter neck, backless, tie-up at nape",
+      embellishments: "Crystal border, scattered sequins",
+      liningDetails: "Bust lining only",
+    },
+    {
+      name: "Princess Cut",
+      tag: "Fitted",
+      emoji: "🎀",
+      fabricType: "Silk / Cotton Silk",
+      styleNotes: "Princess seam, high neck, elbow sleeves",
+      embellishments: "Temple work border at hem",
+      liningDetails: "Full lining",
+    },
+  ],
+  "Salwar Kameez": [
+    {
+      name: "Anarkali Suit",
+      tag: "Festive",
+      emoji: "🌺",
+      fabricType: "Georgette",
+      styleNotes: "Floor-length anarkali flare, V-neck, full sleeves, dupatta",
+      embellishments: "Resham embroidery on bodice, gota border on dupatta",
+      liningDetails: "Full flared skirt lining",
+    },
+    {
+      name: "Straight Cut Suit",
+      tag: "Formal",
+      emoji: "📐",
+      fabricType: "Cotton / Linen",
+      styleNotes: "Straight cut kameez (knee length), narrow churidar bottom",
+      embellishments: "Minimal — contrast collar buttons",
+      liningDetails: "No lining",
+    },
+    {
+      name: "A-line Palazzo Suit",
+      tag: "Casual",
+      emoji: "🌿",
+      fabricType: "Chiffon / Crepe",
+      styleNotes: "A-line kameez below knee, flared palazzo pants, side slits",
+      embellishments: "Printed or block print pattern",
+      liningDetails: "Partial lining at bodice",
+    },
+    {
+      name: "Patiala Suit",
+      tag: "Traditional",
+      emoji: "🪔",
+      fabricType: "Silk / Phulkari",
+      styleNotes: "Short kameez, gathered patiala salwar, heavy phulkari dupatta",
+      embellishments: "Phulkari embroidery, mirror work",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Princess Cut Suit",
+      tag: "Semi-formal",
+      emoji: "💎",
+      fabricType: "Organza / Silk Blend",
+      styleNotes: "Princess seam kameez, tapered trouser, inner slip",
+      embellishments: "Stone work border, tasselled dupatta",
+      liningDetails: "Bodice fully lined",
+    },
+  ],
+  Lehenga: [
+    {
+      name: "Bridal Lehenga",
+      tag: "Bridal",
+      emoji: "👑",
+      fabricType: "Benarasi Silk / Velvet",
+      styleNotes: "Heavy 7-panel flared skirt, crop blouse, dupatta with border",
+      embellishments: "Zardozi, kundan, sequin work throughout",
+      liningDetails: "Full satin lining, petticoat attached",
+    },
+    {
+      name: "Reception Lehenga",
+      tag: "Reception",
+      emoji: "🌟",
+      fabricType: "Net over Silk",
+      styleNotes: "Flared 5-panel skirt, off-shoulder blouse",
+      embellishments: "Stone work, cut-dana, scattered sequence",
+      liningDetails: "Full lining",
+    },
+    {
+      name: "Chaniya Choli",
+      tag: "Garba / Navratri",
+      emoji: "🎊",
+      fabricType: "Bandhani / Ghagra fabric",
+      styleNotes: "Circular chaniya with umbrella flare, short choli",
+      embellishments: "Mirror work, dabka, gota patti border",
+      liningDetails: "Partial lining",
+    },
+    {
+      name: "Contemporary Lehenga",
+      tag: "Party Wear",
+      emoji: "✨",
+      fabricType: "Organza / Tulle",
+      styleNotes: "Cape-style blouse, asymmetric skirt with slit",
+      embellishments: "Hand-painted florals or minimal prints",
+      liningDetails: "Sheer overlay, full inner lining",
+    },
+    {
+      name: "Sharara Set",
+      tag: "Festive",
+      emoji: "🌸",
+      fabricType: "Georgette / Silk",
+      styleNotes: "Flared sharara pants, short kameez, dupatta",
+      embellishments: "Resham thread work, zari border",
+      liningDetails: "Churidar lining inside sharara",
+    },
+  ],
+  Saree: [
+    {
+      name: "Plain with Border",
+      tag: "Everyday",
+      emoji: "🪢",
+      fabricType: "Cotton / Chiffon",
+      styleNotes: "Draping as per customer preference, fall and pico",
+      embellishments: "Contrast border only",
+      liningDetails: "No lining — fall stitching only",
+    },
+    {
+      name: "Silk Festive Saree",
+      tag: "Festive",
+      emoji: "🌺",
+      fabricType: "Kanjivaram / Banarasi Silk",
+      styleNotes: "Pre-woven design, fall and pico, blouse stitching included",
+      embellishments: "Woven zari motifs, butta work on pallu",
+      liningDetails: "No lining — fall stitching only",
+    },
+    {
+      name: "Embroidered Net Saree",
+      tag: "Party Wear",
+      emoji: "💫",
+      fabricType: "Net / Chiffon",
+      styleNotes: "Sequence or embroidery work throughout, sheer pallu",
+      embellishments: "All-over sequence or cut-dana work",
+      liningDetails: "Silk lining at petticoat area",
+    },
+    {
+      name: "Pre-Stitched Saree",
+      tag: "Ready-Wear",
+      emoji: "⚡",
+      fabricType: "Any fabric — customer supplied",
+      styleNotes: "Convert to pre-stitched format with inner skirt and pallu pin",
+      embellishments: "As per existing saree",
+      liningDetails: "Attached inner skirt",
+    },
+  ],
+  Kurta: [
+    {
+      name: "Straight Long Kurta",
+      tag: "Casual",
+      emoji: "🌿",
+      fabricType: "Linen / Cotton",
+      styleNotes: "Knee-length straight cut, mandarin collar, side slits, quarter sleeves",
+      embellishments: "Minimal — contrast buttons",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Anarkali Kurta",
+      tag: "Semi-formal",
+      emoji: "🌸",
+      fabricType: "Georgette / Crepe",
+      styleNotes: "Flared below waist, V-neck or keyhole, 3/4 sleeves",
+      embellishments: "Printed or light embroidery at hem and neckline",
+      liningDetails: "Partial lining at bodice",
+    },
+    {
+      name: "Pathani Kurta",
+      tag: "Traditional",
+      emoji: "🪔",
+      fabricType: "Khadi / Handloom",
+      styleNotes: "Long straight cut, mandarin collar, full sleeves, placket buttons",
+      embellishments: "Contrast collar and cuff trim",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Asymmetric Kurta",
+      tag: "Contemporary",
+      emoji: "✂️",
+      fabricType: "Chanderi / Silk Blend",
+      styleNotes: "High-low hem, side slits, cold shoulder or cape overlay",
+      embellishments: "Digital print or block print",
+      liningDetails: "Bodice lining",
+    },
+  ],
+  Dress: [
+    {
+      name: "A-line Day Dress",
+      tag: "Casual",
+      emoji: "🌸",
+      fabricType: "Cotton / Linen",
+      styleNotes: "A-line silhouette, knee length, round neck, cap sleeves",
+      embellishments: "Pocket detail, fabric buttons",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Evening Bodycon",
+      tag: "Formal",
+      emoji: "💎",
+      fabricType: "Stretch Crepe / Satin",
+      styleNotes: "Fitted silhouette, midi length, off-shoulder or strapless",
+      embellishments: "Back slit, invisible zipper",
+      liningDetails: "Full stretch lining",
+    },
+    {
+      name: "Boho Maxi Dress",
+      tag: "Boho",
+      emoji: "🌊",
+      fabricType: "Chiffon / Rayon",
+      styleNotes: "Flowy maxi, V-neck, tiered hem, flutter sleeves",
+      embellishments: "Printed pattern or tie-dye",
+      liningDetails: "Slip lining at bodice",
+    },
+    {
+      name: "Shirt Dress",
+      tag: "Smart Casual",
+      emoji: "👔",
+      fabricType: "Oxford Cotton / Chambray",
+      styleNotes: "Button-down front, collar, belted waist, knee length",
+      embellishments: "Contrast buttons, rolled cuffs",
+      liningDetails: "No lining",
+    },
+  ],
+  Blazer: [
+    {
+      name: "Classic Blazer",
+      tag: "Formal",
+      emoji: "🎩",
+      fabricType: "Wool Blend / Suiting Fabric",
+      styleNotes: "Single-breasted, notch lapel, two-button, centre back vent",
+      embellishments: "Contrast lapels optional",
+      liningDetails: "Full satin lining",
+    },
+    {
+      name: "Indo-Western Blazer",
+      tag: "Ethnic Fusion",
+      emoji: "✨",
+      fabricType: "Brocade / Silk Blend",
+      styleNotes: "Mandarin collar, one-button closure, straight cut",
+      embellishments: "Embroidered cuffs and collar trim",
+      liningDetails: "Full lining",
+    },
+    {
+      name: "Oversized Blazer",
+      tag: "Street Style",
+      emoji: "🔥",
+      fabricType: "Tweed / Check fabric",
+      styleNotes: "Relaxed fit, double-breasted, wide lapels, drop shoulder",
+      embellishments: "Patch pockets, contrast stitching",
+      liningDetails: "Half lining",
+    },
+  ],
+  Shirt: [
+    {
+      name: "Classic Formal Shirt",
+      tag: "Formal",
+      emoji: "👔",
+      fabricType: "Egyptian Cotton / Poplin",
+      styleNotes: "Classic collar, single cuff, straight hem, slim fit",
+      embellishments: "Mother-of-pearl buttons",
+      liningDetails: "No lining",
+    },
+    {
+      name: "Casual Linen Shirt",
+      tag: "Casual",
+      emoji: "🌿",
+      fabricType: "Linen",
+      styleNotes: "Band collar, curved hem, patch pocket, relaxed fit",
+      embellishments: "Wooden buttons",
+      liningDetails: "No lining",
+    },
+  ],
+  Trousers: [
+    {
+      name: "Formal Trousers",
+      tag: "Formal",
+      emoji: "📐",
+      fabricType: "Wool Blend / Suiting",
+      styleNotes: "Slim or straight fit, centre crease, side pockets, invisible zip",
+      embellishments: "Contrast lining inside waistband",
+      liningDetails: "Knee lining",
+    },
+    {
+      name: "Wide Leg Trousers",
+      tag: "Trendy",
+      emoji: "✨",
+      fabricType: "Crepe / Palazzo fabric",
+      styleNotes: "High waist, wide leg, elasticated back waistband",
+      embellishments: "Minimal — contrast waistband",
+      liningDetails: "No lining",
+    },
+  ],
+};
+
+// ─── API helper ───────────────────────────────────────────────────────────────
+
 function apiFetch(path: string, options?: RequestInit) {
   const token = localStorage.getItem("sf_token");
   return fetch(path, {
@@ -43,6 +394,8 @@ function apiFetch(path: string, options?: RequestInit) {
     },
   });
 }
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface DesignAgreement {
   id: number;
@@ -75,13 +428,17 @@ const DESIGN_STATUS_LABEL: Record<string, string> = {
   revision_requested: "Revision Requested",
 };
 
+// ─── Design Agreement Dialog ──────────────────────────────────────────────────
+
 function DesignAgreementDialog({
   orderId,
   orderNumber,
+  garmentType,
   onClose,
 }: {
   orderId: number;
   orderNumber: string;
+  garmentType: string;
   onClose: () => void;
 }) {
   const [form, setForm] = useState({
@@ -89,9 +446,12 @@ function DesignAgreementDialog({
     liningDetails: "", colorPalette: "", designNotes: "",
   });
   const [editMode, setEditMode] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [revisionNotes, setRevisionNotes] = useState("");
   const [showRevisionInput, setShowRevisionInput] = useState(false);
+
+  const templates = DESIGN_TEMPLATES[garmentType] ?? [];
 
   const { data: design, isLoading, refetch } = useQuery<DesignAgreement | null>({
     queryKey: ["design", orderId],
@@ -117,18 +477,28 @@ function DesignAgreementDialog({
     }
   }, [design]);
 
+  const applyTemplate = (t: DesignTemplate) => {
+    setSelectedTemplate(t.name);
+    setForm(prev => ({
+      ...prev,
+      fabricType: t.fabricType ?? prev.fabricType,
+      styleNotes: t.styleNotes ?? prev.styleNotes,
+      embellishments: t.embellishments ?? prev.embellishments,
+      liningDetails: t.liningDetails ?? prev.liningDetails,
+      colorPalette: t.colorPalette ?? prev.colorPalette,
+      designNotes: t.designNotes ?? prev.designNotes,
+    }));
+  };
+
   const apiAction = (path: string, method: string, body?: unknown) =>
-    apiFetch(path, {
-      method,
-      body: body ? JSON.stringify(body) : undefined,
-    }).then(async (r) => {
-      if (!r.ok) { const e = await r.json(); throw new Error(e.error ?? "Request failed"); }
+    apiFetch(path, { method, body: body ? JSON.stringify(body) : undefined }).then(async (r) => {
+      if (!r.ok) { const e = await r.json(); throw new Error((e as { error?: string }).error ?? "Request failed"); }
       return r.json() as Promise<DesignAgreement>;
     });
 
   const save = useMutation({
     mutationFn: () => apiAction(`/api/orders/${orderId}/design`, "PUT", form),
-    onSuccess: () => { void refetch(); setEditMode(false); },
+    onSuccess: () => { void refetch(); setEditMode(false); setSelectedTemplate(null); },
   });
   const boutiqueApprove = useMutation({
     mutationFn: () => apiAction(`/api/orders/${orderId}/design/boutique-approve`, "PATCH"),
@@ -147,14 +517,17 @@ function DesignAgreementDialog({
   const setF = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm(p => ({ ...p, [k]: e.target.value }));
 
+  const showTemplates = (editMode || !design) && templates.length > 0;
+
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className={`${showTemplates ? "sm:max-w-5xl" : "sm:max-w-2xl"} max-h-[90vh] overflow-y-auto transition-all`}>
         <DialogHeader>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <DialogTitle className="flex items-center gap-2">
               <Palette size={18} className="text-accent" />
               Design Agreement — {orderNumber}
+              <span className="text-sm font-normal text-muted-foreground">({garmentType})</span>
             </DialogTitle>
             {design && (
               <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${DESIGN_STATUS_BADGE[design.status] ?? "bg-gray-100 text-gray-600"}`}>
@@ -174,16 +547,15 @@ function DesignAgreementDialog({
               </div>
             )}
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">Design Specification</h3>
-                {!isLocked && !editMode && design && (
-                  <Button variant="ghost" size="sm" onClick={() => setEditMode(true)}>Edit</Button>
-                )}
-              </div>
-
-              {(editMode || !design) ? (
+            {/* ── Edit mode: two-panel (form + templates) ── */}
+            {showTemplates ? (
+              <div className="grid grid-cols-[1fr_260px] gap-6">
+                {/* Left: form */}
                 <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Design Specification</h3>
+                    {!design && <p className="text-xs text-muted-foreground">← Pick a style or fill in manually</p>}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label>Fabric Type</Label>
@@ -216,52 +588,118 @@ function DesignAgreementDialog({
                     <Label>Additional Notes</Label>
                     <Textarea placeholder="Reference images description, special requirements…" value={form.designNotes} onChange={setF("designNotes")} rows={2} />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 pt-1">
                     <Button onClick={() => save.mutate()} disabled={save.isPending}>
                       {save.isPending ? "Saving…" : "Save Specification"}
                     </Button>
                     {design && (
-                      <Button variant="outline" onClick={() => setEditMode(false)}>Cancel</Button>
+                      <Button variant="outline" onClick={() => { setEditMode(false); setSelectedTemplate(null); }}>Cancel</Button>
                     )}
                   </div>
                   {save.error && (
                     <p className="text-xs text-destructive">{(save.error as Error).message}</p>
                   )}
                 </div>
-              ) : design ? (
-                <div className="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
-                  {design.fabricType && (
-                    <div><span className="text-muted-foreground">Fabric: </span><span className="font-medium">{design.fabricType}</span></div>
-                  )}
-                  {design.fabricColor && (
-                    <div><span className="text-muted-foreground">Color: </span><span className="font-medium">{design.fabricColor}</span></div>
-                  )}
-                  {design.embellishments && (
-                    <div><span className="text-muted-foreground">Embellishments: </span><span className="font-medium">{design.embellishments}</span></div>
-                  )}
-                  {design.liningDetails && (
-                    <div><span className="text-muted-foreground">Lining: </span><span className="font-medium">{design.liningDetails}</span></div>
-                  )}
-                  {design.colorPalette && (
-                    <div className="col-span-2"><span className="text-muted-foreground">Color palette: </span><span className="font-medium">{design.colorPalette}</span></div>
-                  )}
-                  {design.styleNotes && (
-                    <div className="col-span-2"><span className="text-muted-foreground">Style: </span><span className="font-medium">{design.styleNotes}</span></div>
-                  )}
-                  {design.designNotes && (
-                    <div className="col-span-2"><span className="text-muted-foreground">Notes: </span><span className="font-medium">{design.designNotes}</span></div>
-                  )}
-                  {!design.fabricType && !design.styleNotes && !design.designNotes && (
-                    <p className="col-span-2 text-muted-foreground">No details recorded yet.</p>
+
+                {/* Right: design style templates */}
+                <div className="space-y-3 border-l border-border pl-6">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles size={13} className="text-accent" />
+                    <h3 className="text-sm font-semibold text-foreground">{garmentType} Styles</h3>
+                  </div>
+                  <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                    {templates.map(t => (
+                      <button
+                        key={t.name}
+                        onClick={() => applyTemplate(t)}
+                        className={`w-full text-left p-3 rounded-lg border transition-all ${
+                          selectedTemplate === t.name
+                            ? "border-accent bg-accent/10 ring-1 ring-accent"
+                            : "border-border hover:border-accent/50 hover:bg-muted/60"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-base">{t.emoji}</span>
+                          <span className="text-sm font-medium text-foreground leading-tight">{t.name}</span>
+                        </div>
+                        <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                          selectedTemplate === t.name
+                            ? "bg-accent/20 text-accent"
+                            : "bg-muted text-muted-foreground"
+                        }`}>
+                          {t.tag}
+                        </span>
+                        {t.styleNotes && (
+                          <p className="text-xs text-muted-foreground mt-1.5 leading-tight line-clamp-2">
+                            {t.styleNotes}
+                          </p>
+                        )}
+                        {t.embellishments && (
+                          <p className="text-xs text-muted-foreground/80 mt-0.5 leading-tight line-clamp-1">
+                            ✦ {t.embellishments}
+                          </p>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  {selectedTemplate && (
+                    <p className="text-xs text-accent font-medium flex items-center gap-1">
+                      <CheckCircle2 size={12} /> Applied — edit fields as needed
+                    </p>
                   )}
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No design specification yet. Add one to start the approval workflow.
-                </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              /* ── View / read-only mode ── */
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-foreground">Design Specification</h3>
+                  {!isLocked && design && (
+                    <Button variant="ghost" size="sm" onClick={() => setEditMode(true)}>Edit</Button>
+                  )}
+                </div>
 
+                {design ? (
+                  <div className="grid grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
+                    {design.fabricType && (
+                      <div><span className="text-muted-foreground">Fabric: </span><span className="font-medium">{design.fabricType}</span></div>
+                    )}
+                    {design.fabricColor && (
+                      <div><span className="text-muted-foreground">Color: </span><span className="font-medium">{design.fabricColor}</span></div>
+                    )}
+                    {design.embellishments && (
+                      <div><span className="text-muted-foreground">Embellishments: </span><span className="font-medium">{design.embellishments}</span></div>
+                    )}
+                    {design.liningDetails && (
+                      <div><span className="text-muted-foreground">Lining: </span><span className="font-medium">{design.liningDetails}</span></div>
+                    )}
+                    {design.colorPalette && (
+                      <div className="col-span-2"><span className="text-muted-foreground">Color palette: </span><span className="font-medium">{design.colorPalette}</span></div>
+                    )}
+                    {design.styleNotes && (
+                      <div className="col-span-2"><span className="text-muted-foreground">Style: </span><span className="font-medium">{design.styleNotes}</span></div>
+                    )}
+                    {design.designNotes && (
+                      <div className="col-span-2"><span className="text-muted-foreground">Notes: </span><span className="font-medium">{design.designNotes}</span></div>
+                    )}
+                    {!design.fabricType && !design.styleNotes && !design.designNotes && (
+                      <p className="col-span-2 text-muted-foreground">No details recorded yet.</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                      No design specification yet. Choose a style template or fill in manually.
+                    </p>
+                    <Button size="sm" variant="outline" onClick={() => setEditMode(true)} className="gap-1.5">
+                      <Sparkles size={13} /> Choose Design Style
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Approval section (always visible when design exists) ── */}
             {design && (
               <div className="space-y-4 border-t border-border pt-4">
                 <h3 className="text-sm font-semibold text-foreground">Approval Status</h3>
@@ -379,6 +817,8 @@ function DesignAgreementDialog({
   );
 }
 
+// ─── Kanban components ────────────────────────────────────────────────────────
+
 function OrderCard({
   order,
   onDragStart,
@@ -421,28 +861,16 @@ function OrderCard({
         )}
       </div>
 
-      {order.totalAmount != null && (
-        <div className="mt-2 text-xs text-muted-foreground border-t border-border pt-1.5 flex justify-between items-center">
-          <span>₹{order.totalAmount.toLocaleString()}</span>
-          <div className="flex items-center gap-2">
-            {order.paidAmount != null && order.totalAmount > 0 && (
-              <span className={order.paidAmount >= order.totalAmount ? "text-green-600" : "text-amber-600"}>
-                {Math.round((order.paidAmount / order.totalAmount) * 100)}% paid
-              </span>
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); onDesignClick(order); }}
-              className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
-              title="Design Agreement"
-            >
-              <Palette size={13} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {order.totalAmount == null && (
-        <div className="mt-2 pt-1.5 flex justify-end">
+      <div className="mt-2 border-t border-border pt-1.5 flex items-center justify-between">
+        {order.totalAmount != null ? (
+          <span className="text-xs text-muted-foreground">₹{order.totalAmount.toLocaleString()}</span>
+        ) : <span />}
+        <div className="flex items-center gap-2">
+          {order.paidAmount != null && order.totalAmount != null && order.totalAmount > 0 && (
+            <span className={`text-xs ${order.paidAmount >= order.totalAmount ? "text-green-600" : "text-amber-600"}`}>
+              {Math.round((order.paidAmount / order.totalAmount) * 100)}% paid
+            </span>
+          )}
           <button
             onClick={(e) => { e.stopPropagation(); onDesignClick(order); }}
             className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
@@ -451,7 +879,7 @@ function OrderCard({
             <Palette size={13} />
           </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -491,6 +919,8 @@ function KanbanCol({
   );
 }
 
+// ─── Main Page ────────────────────────────────────────────────────────────────
+
 const GARMENT_TYPES = ["Blouse", "Salwar Kameez", "Lehenga", "Saree", "Kurta", "Blazer", "Shirt", "Trousers", "Dress", "Other"];
 
 export default function OrdersPage() {
@@ -505,14 +935,8 @@ export default function OrdersPage() {
   const [showNew, setShowNew] = useState(false);
   const [designOrder, setDesignOrder] = useState<Order | null>(null);
   const [newOrder, setNewOrder] = useState({
-    customerId: "",
-    garmentType: "",
-    priority: "normal",
-    assignedStaffId: "",
-    promisedDeliveryDate: "",
-    advanceAmount: "",
-    totalAmount: "",
-    notes: "",
+    customerId: "", garmentType: "", priority: "normal",
+    assignedStaffId: "", promisedDeliveryDate: "", advanceAmount: "", totalAmount: "", notes: "",
   });
 
   const handleDrop = (targetStatus: string) => {
@@ -557,7 +981,9 @@ export default function OrdersPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Orders</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">Drag cards between columns to update status · <Palette size={12} className="inline" /> icon opens Design Agreement</p>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            Drag cards to update status · tap <Palette size={12} className="inline mb-0.5" /> to open Design Agreement
+          </p>
         </div>
         <Button onClick={() => setShowNew(true)} className="gap-2">
           <Plus size={16} /> New Order
@@ -585,6 +1011,7 @@ export default function OrdersPage() {
         <DesignAgreementDialog
           orderId={designOrder.id}
           orderNumber={designOrder.orderNumber}
+          garmentType={designOrder.garmentType}
           onClose={() => setDesignOrder(null)}
         />
       )}
