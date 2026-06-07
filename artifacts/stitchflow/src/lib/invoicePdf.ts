@@ -156,11 +156,11 @@ export function generateInvoicePdf(invoice: Invoice, shopName = "StitchFlow") {
   };
 
   summaryRow("Subtotal", `₹${invoice.subtotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
-  if ((invoice.discount ?? 0) > 0) {
-    summaryRow("Discount", `-₹${(invoice.discount ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
+  if (invoice.discount > 0) {
+    summaryRow("Discount", `-₹${invoice.discount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
   }
-  if ((invoice.gstAmount ?? 0) > 0) {
-    summaryRow("GST", `₹${(invoice.gstAmount ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
+  if (invoice.gstAmount > 0) {
+    summaryRow("GST", `₹${invoice.gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
   }
 
   setDraw(doc, LIGHT_GRAY);

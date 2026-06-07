@@ -17,8 +17,8 @@ export interface Invoice {
   orderId?: number | null;
   status: string;
   subtotal: number;
-  discount?: number;
-  gstAmount?: number;
+  discount: number;
+  gstAmount: number;
   total: number;
   paidAmount: number;
   dueAmount: number;

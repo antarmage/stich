@@ -1777,7 +1777,7 @@ components:
     # INVOICES
     Invoice:
       type: object
-      required: [id, invoiceNumber, customerId, customerName, status, subtotal, total, paidAmount, dueAmount, createdAt]
+      required: [id, invoiceNumber, customerId, customerName, status, subtotal, discount, gstAmount, total, paidAmount, dueAmount, createdAt]
       properties:
         id:
           type: integer
@@ -1869,6 +1869,8 @@ components:
       type: object
       properties:
         discount:
+          type: number
+        gstRate:
           type: number
         dueDate:
           type: string

@@ -8,6 +8,7 @@
 
 export interface InvoiceUpdate {
   discount?: number;
+  gstRate?: number;
   dueDate?: string;
   notes?: string;
   status?: string;
