@@ -26,13 +26,13 @@ function NativeTabLayout() {
         <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
         <Label>Customers</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="invoices">
+        <Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} />
+        <Label>Invoices</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="staff">
         <Icon sf={{ default: "person.badge.key", selected: "person.badge.key.fill" }} />
         <Label>Staff</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} />
-        <Label>More</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -78,7 +78,11 @@ function ClassicTabLayout() {
         options={{
           title: "Dashboard",
           tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="house" tintColor={color} size={24} /> : <Feather name="home" size={22} color={color} />,
+            isIOS ? (
+              <SymbolView name="house" tintColor={color} size={24} />
+            ) : (
+              <Feather name="home" size={22} color={color} />
+            ),
         }}
       />
       <Tabs.Screen
@@ -98,7 +102,23 @@ function ClassicTabLayout() {
         options={{
           title: "Customers",
           tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="person.2" tintColor={color} size={24} /> : <Feather name="users" size={22} color={color} />,
+            isIOS ? (
+              <SymbolView name="person.2" tintColor={color} size={24} />
+            ) : (
+              <Feather name="users" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="invoices"
+        options={{
+          title: "Invoices",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="doc.text" tintColor={color} size={24} />
+            ) : (
+              <Feather name="file-text" size={22} color={color} />
+            ),
         }}
       />
       <Tabs.Screen
@@ -113,16 +133,8 @@ function ClassicTabLayout() {
             ),
         }}
       />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "More",
-          tabBarIcon: ({ color }) =>
-            isIOS ? <SymbolView name="gearshape" tintColor={color} size={24} /> : <Feather name="more-horizontal" size={22} color={color} />,
-        }}
-      />
-      {/* Hidden screens — accessible via navigation but not shown as tabs */}
-      <Tabs.Screen name="invoices" options={{ href: null }} />
+      {/* Settings hidden from tab bar — accessible via Dashboard avatar button */}
+      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }
@@ -132,6 +144,8 @@ export default function TabLayout() {
   const router = useRouter();
   const colors = useColors();
 
+  // Secondary guard — AuthGate in root layout handles the primary redirect,
+  // but this ensures tabs don't flash for a moment before AuthGate fires.
   useEffect(() => {
     if (!isLoaded) return;
     if (!token) {

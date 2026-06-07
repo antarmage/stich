@@ -7,7 +7,7 @@ import {
 } from "@expo-google-fonts/inter";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -15,7 +15,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 // Set API base URL for Expo (runs outside web proxy)
 if (process.env["EXPO_PUBLIC_DOMAIN"]) {
@@ -33,46 +33,66 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * Global auth guard — runs in every screen.
+ * Public routes: /(auth)/* and /track/*
+ * Everything else requires a valid token.
+ */
+function AuthGate() {
+  const { token, isLoaded } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const isPublicRoute =
+      segments[0] === "(auth)" || segments[0] === "track";
+    if (!token && !isPublicRoute) {
+      router.replace("/(auth)/login");
+    }
+  }, [token, isLoaded, segments, router]);
+
+  return null;
+}
+
 function RootLayoutNav() {
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      {/* Order screens */}
-      <Stack.Screen
-        name="orders/[id]"
-        options={{ title: "Order Details", headerBackTitle: "Back" }}
-      />
-      <Stack.Screen
-        name="orders/new"
-        options={{ title: "New Order", presentation: "modal", headerBackTitle: "Cancel" }}
-      />
-      {/* Customer screens */}
-      <Stack.Screen
-        name="customers/[id]"
-        options={{ title: "Customer", headerBackTitle: "Back" }}
-      />
-      <Stack.Screen
-        name="customers/new"
-        options={{ title: "New Customer", presentation: "modal", headerBackTitle: "Cancel" }}
-      />
-      {/* Invoice screens */}
-      <Stack.Screen
-        name="invoices/[id]"
-        options={{ title: "Invoice", headerBackTitle: "Back" }}
-      />
-      {/* Inventory */}
-      <Stack.Screen
-        name="inventory"
-        options={{ headerShown: false }}
-      />
-      {/* Public order tracking — no auth required */}
-      <Stack.Screen
-        name="track/[orderNumber]"
-        options={{ headerShown: false }}
-      />
-    </Stack>
+    <>
+      {/* Auth gate protects all routes outside (auth) and track/ */}
+      <AuthGate />
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* Order screens */}
+        <Stack.Screen
+          name="orders/[id]"
+          options={{ title: "Order Details", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="orders/new"
+          options={{ title: "New Order", presentation: "modal", headerBackTitle: "Cancel" }}
+        />
+        {/* Customer screens */}
+        <Stack.Screen
+          name="customers/[id]"
+          options={{ title: "Customer", headerBackTitle: "Back" }}
+        />
+        <Stack.Screen
+          name="customers/new"
+          options={{ title: "New Customer", presentation: "modal", headerBackTitle: "Cancel" }}
+        />
+        {/* Invoice screens */}
+        <Stack.Screen
+          name="invoices/[id]"
+          options={{ title: "Invoice", headerBackTitle: "Back" }}
+        />
+        {/* Inventory */}
+        <Stack.Screen name="inventory" options={{ headerShown: false }} />
+        {/* Public order tracking — no auth required */}
+        <Stack.Screen name="track/[orderNumber]" options={{ headerShown: false }} />
+      </Stack>
+    </>
   );
 }
 
