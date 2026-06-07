@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight, BookOpen } from "lucide-react";
+import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight, BookOpen, Shirt } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListCustomersQueryKey, getListMeasurementsQueryKey } from "@workspace/api-client-react";
@@ -30,34 +30,34 @@ const DEFAULT_MEASUREMENTS: Record<string, string[]> = {
   "Dress":         ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Dress Length", "Back Width"],
 };
 
-// ─── Measurement guides — where & how to take each measurement ────────────────
+// ─── Measurement guides ───────────────────────────────────────────────────────
 
-const MEASUREMENT_GUIDES: Record<string, { emoji: string; tip: string }> = {
-  "Chest":           { emoji: "📐", tip: "Around the fullest part of bust, tape parallel to floor. Do not pull tight." },
-  "Waist":           { emoji: "📐", tip: "Around the natural waistline — the narrowest point, ~1\" above the navel." },
-  "Hip":             { emoji: "📐", tip: "Around the fullest part of hips, roughly 7–9\" below the waist." },
-  "Shoulder Width":  { emoji: "📐", tip: "Across the back from one shoulder point to the other, at the base of neck." },
-  "Sleeve Length":   { emoji: "📐", tip: "From shoulder point down to the wrist, with arm slightly bent at elbow." },
-  "Blouse Length":   { emoji: "📐", tip: "From the nape of neck vertically down to desired blouse hem length." },
-  "Blouse Chest":    { emoji: "📐", tip: "Around the fullest part of bust, tape parallel to floor." },
-  "Blouse Waist":    { emoji: "📐", tip: "Around the natural waistline — narrowest point." },
-  "Neck Depth Front":{ emoji: "📐", tip: "From shoulder seam down to the desired front neckline depth." },
-  "Neck Depth Back": { emoji: "📐", tip: "From shoulder seam to desired back neckline depth (usually shallower than front)." },
-  "Kameez Length":   { emoji: "📐", tip: "From nape of neck to desired kameez hem (knee, mid-calf, etc.)." },
-  "Salwar Length":   { emoji: "📐", tip: "From waist to ankle (or desired length). Include waistband if applicable." },
-  "Lehenga Length":  { emoji: "📐", tip: "From waist to desired hem. Floor-length = waist to floor minus shoe heel." },
-  "Kurta Length":    { emoji: "📐", tip: "From nape of neck to desired kurta hem. Common: knee, mid-thigh." },
-  "Blazer Length":   { emoji: "📐", tip: "From nape of neck to desired back hem (usually wrist-level at sides)." },
-  "Shirt Length":    { emoji: "📐", tip: "From nape of neck to hem. Dress shirt: mid-fly. Casual: hip bone." },
-  "Dress Length":    { emoji: "📐", tip: "From highest shoulder point to desired hem (mini / knee / midi / maxi)." },
-  "Back Width":      { emoji: "📐", tip: "Across the back between underarm seams, taken 1\" below armhole." },
-  "Calf":            { emoji: "📐", tip: "Around the widest part of the calf muscle, kept straight." },
-  "Inseam":          { emoji: "📐", tip: "From crotch seam to hem along the inner leg." },
-  "Thigh":           { emoji: "📐", tip: "Around the widest part of the thigh, just below the crotch." },
-  "Knee":            { emoji: "📐", tip: "Around the knee at its widest point, leg slightly bent." },
-  "Bottom Width":    { emoji: "📐", tip: "The desired finished trouser opening (measured flat × 2 = circumference)." },
-  "Rise":            { emoji: "📐", tip: "From crotch seam to top of waistband, sitting down for accurate measure." },
-  "Neck":            { emoji: "📐", tip: "Around the base of neck where collar sits. Add ½\" for comfort." },
+const MEASUREMENT_GUIDES: Record<string, { tip: string }> = {
+  "Chest":            { tip: "Around the fullest part of bust, tape parallel to floor. Do not pull tight." },
+  "Waist":            { tip: "Around the natural waistline — the narrowest point, ~1\" above the navel." },
+  "Hip":              { tip: "Around the fullest part of hips, roughly 7–9\" below the waist." },
+  "Shoulder Width":   { tip: "Across the back from one shoulder point to the other, at the base of neck." },
+  "Sleeve Length":    { tip: "From shoulder point down to the wrist, with arm slightly bent at elbow." },
+  "Blouse Length":    { tip: "From the nape of neck vertically down to desired blouse hem length." },
+  "Blouse Chest":     { tip: "Around the fullest part of bust, tape parallel to floor." },
+  "Blouse Waist":     { tip: "Around the natural waistline — narrowest point." },
+  "Neck Depth Front": { tip: "From shoulder seam down to the desired front neckline depth." },
+  "Neck Depth Back":  { tip: "From shoulder seam to desired back neckline depth (usually shallower)." },
+  "Kameez Length":    { tip: "From nape of neck to desired kameez hem (knee, mid-calf, etc.)." },
+  "Salwar Length":    { tip: "From waist to ankle (or desired length). Include waistband if applicable." },
+  "Lehenga Length":   { tip: "From waist to desired hem. Floor-length = waist to floor minus heel height." },
+  "Kurta Length":     { tip: "From nape of neck to desired kurta hem. Common: knee, mid-thigh." },
+  "Blazer Length":    { tip: "From nape of neck to desired back hem (usually wrist-level at sides)." },
+  "Shirt Length":     { tip: "From nape of neck to hem. Dress shirt: mid-fly. Casual: hip bone." },
+  "Dress Length":     { tip: "From highest shoulder point to desired hem (mini / knee / midi / maxi)." },
+  "Back Width":       { tip: "Across the back between underarm seams, taken 1\" below armhole." },
+  "Calf":             { tip: "Around the widest part of the calf muscle, leg kept straight." },
+  "Inseam":           { tip: "From crotch seam to hem along the inner leg." },
+  "Thigh":            { tip: "Around the widest part of the thigh, just below the crotch." },
+  "Knee":             { tip: "Around the knee at its widest point, leg slightly bent." },
+  "Bottom Width":     { tip: "Desired finished trouser opening (measured flat × 2 = circumference)." },
+  "Rise":             { tip: "From crotch seam to top of waistband, sitting down for accurate measure." },
+  "Neck":             { tip: "Around the base of neck where collar sits. Add ½\" ease for comfort." },
 };
 
 // ─── Standard size reference tables ──────────────────────────────────────────
@@ -65,100 +65,231 @@ const MEASUREMENT_GUIDES: Record<string, { emoji: string; tip: string }> = {
 interface SizeRef { size: string; chest: string; waist: string; hip: string; }
 
 const SIZE_REFS: Record<string, SizeRef[]> = {
+  "Blouse":        [{ size:"XS",chest:"32\"",waist:"26\"",hip:"35\""},{ size:"S",chest:"34\"",waist:"28\"",hip:"37\""},{ size:"M",chest:"36\"",waist:"30\"",hip:"39\""},{ size:"L",chest:"38\"",waist:"32\"",hip:"41\""},{ size:"XL",chest:"40\"",waist:"34\"",hip:"43\""},{ size:"XXL",chest:"42\"",waist:"36\"",hip:"45\""}],
+  "Salwar Kameez": [{ size:"XS",chest:"32\"",waist:"26\"",hip:"34\""},{ size:"S",chest:"34\"",waist:"28\"",hip:"36\""},{ size:"M",chest:"36\"",waist:"30\"",hip:"38\""},{ size:"L",chest:"38\"",waist:"32\"",hip:"40\""},{ size:"XL",chest:"40\"",waist:"34\"",hip:"42\""},{ size:"XXL",chest:"42\"",waist:"36\"",hip:"44\""}],
+  "Lehenga":       [{ size:"XS",chest:"32\"",waist:"25\"",hip:"35\""},{ size:"S",chest:"34\"",waist:"27\"",hip:"37\""},{ size:"M",chest:"36\"",waist:"29\"",hip:"39\""},{ size:"L",chest:"38\"",waist:"31\"",hip:"41\""},{ size:"XL",chest:"40\"",waist:"33\"",hip:"43\""},{ size:"XXL",chest:"42\"",waist:"35\"",hip:"45\""}],
+  "Trousers":      [{ size:"26W",chest:"—",waist:"26\"",hip:"34\""},{ size:"28W",chest:"—",waist:"28\"",hip:"36\""},{ size:"30W",chest:"—",waist:"30\"",hip:"38\""},{ size:"32W",chest:"—",waist:"32\"",hip:"40\""},{ size:"34W",chest:"—",waist:"34\"",hip:"42\""},{ size:"36W",chest:"—",waist:"36\"",hip:"44\""}],
+  "Shirt":         [{ size:"38",chest:"38\"",waist:"34\"",hip:"—"},{ size:"40",chest:"40\"",waist:"36\"",hip:"—"},{ size:"42",chest:"42\"",waist:"38\"",hip:"—"},{ size:"44",chest:"44\"",waist:"40\"",hip:"—"},{ size:"46",chest:"46\"",waist:"42\"",hip:"—"}],
+};
+
+// ─── Design style illustrations (SVG paths) ───────────────────────────────────
+
+interface GarmentStyle {
+  name: string;
+  tag: string;
+  viewBox: string;
+  paths: string[];
+}
+
+// Shared viewBox constants
+const NB = "-12 0 88 62"; // neckline / blouse-type (accommodates sleeve stubs)
+const SK = "0 0 64 70";   // skirt / lehenga silhouettes
+const FL = "-12 0 88 78"; // full-length silhouettes (dress, trousers)
+
+// Sleeve stub add-on paths for NB garments
+const SL = [
+  "M 0,26 L -10,28 L -9,42 L 1,41",
+  "M 64,26 L 74,28 L 73,42 L 63,41",
+];
+
+const GARMENT_DESIGN_STYLES: Record<string, GarmentStyle[]> = {
   "Blouse": [
-    { size: "XS", chest: "32\"", waist: "26\"", hip: "35\"" },
-    { size: "S",  chest: "34\"", waist: "28\"", hip: "37\"" },
-    { size: "M",  chest: "36\"", waist: "30\"", hip: "39\"" },
-    { size: "L",  chest: "38\"", waist: "32\"", hip: "41\"" },
-    { size: "XL", chest: "40\"", waist: "34\"", hip: "43\"" },
-    { size: "XXL",chest: "42\"", waist: "36\"", hip: "45\"" },
+    { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Boat Neck",    tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
+    { name: "V-Neck",       tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,38 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Deep V-Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,50 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Square Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,30 Q 12,34 16,34 L 48,34 Q 52,34 52,30 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Sweetheart",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 16,12 18,22 Q 24,34 32,32 Q 40,34 46,22 Q 48,12 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Halter Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
+    { name: "Off-Shoulder", tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,32 Q 32,38 64,32 L 64,58 Z", "M 0,32 L -8,22", "M 64,32 L 72,22"] },
   ],
+
   "Salwar Kameez": [
-    { size: "XS", chest: "32\"", waist: "26\"", hip: "34\"" },
-    { size: "S",  chest: "34\"", waist: "28\"", hip: "36\"" },
-    { size: "M",  chest: "36\"", waist: "30\"", hip: "38\"" },
-    { size: "L",  chest: "38\"", waist: "32\"", hip: "40\"" },
-    { size: "XL", chest: "40\"", waist: "34\"", hip: "42\"" },
-    { size: "XXL",chest: "42\"", waist: "36\"", hip: "44\"" },
+    { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "V-Neck",       tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,36 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Square Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,30 Q 12,34 16,34 L 48,34 Q 52,34 52,30 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Mandarin",     tag: "Collar",   viewBox: NB, paths: ["M 0,58 L 0,26 L 24,14 Q 32,12 40,14 L 64,26 L 64,58 Z", "M 24,14 Q 32,13 40,14 Q 40,8 32,7 Q 24,8 24,14", ...SL] },
+    { name: "Angrakha",     tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,32 L 44,20 L 52,14 L 64,26 L 64,58 Z", "M 12,32 L 44,20", ...SL] },
   ],
+
   "Lehenga": [
-    { size: "XS", chest: "32\"", waist: "25\"", hip: "35\"" },
-    { size: "S",  chest: "34\"", waist: "27\"", hip: "37\"" },
-    { size: "M",  chest: "36\"", waist: "29\"", hip: "39\"" },
-    { size: "L",  chest: "38\"", waist: "31\"", hip: "41\"" },
-    { size: "XL", chest: "40\"", waist: "33\"", hip: "43\"" },
-    { size: "XXL",chest: "42\"", waist: "35\"", hip: "45\"" },
+    { name: "Bell / Flared",  tag: "Silhouette", viewBox: SK, paths: ["M 18,6 Q 32,8 46,6 L 62,64 L 2,64 Z", "M 18,6 L 46,6"] },
+    { name: "Mermaid",        tag: "Silhouette", viewBox: SK, paths: ["M 22,6 Q 32,8 42,6 L 46,44 Q 56,54 60,64 L 4,64 Q 8,54 18,44 Z"] },
+    { name: "A-Line",         tag: "Silhouette", viewBox: SK, paths: ["M 20,6 Q 32,8 44,6 L 58,64 L 6,64 Z"] },
+    { name: "Straight Cut",   tag: "Silhouette", viewBox: SK, paths: ["M 22,6 Q 32,8 42,6 L 42,64 L 22,64 Z"] },
   ],
-  "Trousers": [
-    { size: "26W", chest: "—",   waist: "26\"", hip: "34\"" },
-    { size: "28W", chest: "—",   waist: "28\"", hip: "36\"" },
-    { size: "30W", chest: "—",   waist: "30\"", hip: "38\"" },
-    { size: "32W", chest: "—",   waist: "32\"", hip: "40\"" },
-    { size: "34W", chest: "—",   waist: "34\"", hip: "42\"" },
-    { size: "36W", chest: "—",   waist: "36\"", hip: "44\"" },
+
+  "Saree": [
+    { name: "Round Neck",   tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Boat Neck",    tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Deep Back",    tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL, "M 22,42 Q 32,48 42,42"] },
+    { name: "Halter Neck",  tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
   ],
+
+  "Kurta": [
+    { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "V-Neck",       tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,36 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Mandarin",     tag: "Collar",   viewBox: NB, paths: ["M 0,58 L 0,26 L 24,14 Q 32,12 40,14 L 64,26 L 64,58 Z", "M 24,14 Q 32,13 40,14 Q 40,8 32,7 Q 24,8 24,14", ...SL] },
+    { name: "Angrakha",     tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,32 L 44,20 L 52,14 L 64,26 L 64,58 Z", "M 12,32 L 44,20", ...SL] },
+    { name: "Keyhole",      tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL, "M 30,28 L 28,34 Q 28,37 31,37 Q 34,37 34,34 L 32,28"] },
+  ],
+
   "Shirt": [
-    { size: "38",  chest: "38\"", waist: "34\"", hip: "—" },
-    { size: "40",  chest: "40\"", waist: "36\"", hip: "—" },
-    { size: "42",  chest: "42\"", waist: "38\"", hip: "—" },
-    { size: "44",  chest: "44\"", waist: "40\"", hip: "—" },
-    { size: "46",  chest: "46\"", waist: "42\"", hip: "—" },
+    { name: "Spread Collar",  tag: "Collar", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,24 52,14 L 64,26 L 64,58 Z", ...SL, "M 12,14 L 4,4 L 24,16", "M 52,14 L 60,4 L 40,16", "M 32,24 L 32,58"] },
+    { name: "Classic Collar", tag: "Collar", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,24 52,14 L 64,26 L 64,58 Z", ...SL, "M 12,14 L 8,6 L 20,14", "M 52,14 L 56,6 L 44,14", "M 32,24 L 32,58"] },
+    { name: "Mandarin",       tag: "Collar", viewBox: NB, paths: ["M 0,58 L 0,26 L 24,14 Q 32,12 40,14 L 64,26 L 64,58 Z", "M 24,14 Q 32,13 40,14 Q 40,8 32,7 Q 24,8 24,14", ...SL, "M 32,14 L 32,58"] },
+  ],
+
+  "Blazer": [
+    { name: "Single Breasted", tag: "Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 28,24 L 32,18 L 36,24 L 52,14 L 64,26 L 64,58 Z", ...SL, "M 28,24 L 28,58", "M 36,24 L 36,58"] },
+    { name: "Double Breasted", tag: "Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 24,26 L 32,16 L 40,26 L 52,14 L 64,26 L 64,58 Z", ...SL, "M 24,26 L 22,58", "M 40,26 L 42,58", "M 26,38 A 2,2 0 1 0 30,38", "M 34,38 A 2,2 0 1 0 38,38"] },
+    { name: "Collarless",      tag: "Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 22,14 L 32,14 L 42,14 L 64,26 L 64,58 Z", ...SL, "M 32,14 L 32,58"] },
+  ],
+
+  "Dress": [
+    { name: "A-Line",     tag: "Silhouette", viewBox: FL, paths: ["M 0,38 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,38 L 56,72 L 8,72 Z", ...SL, "M 0,38 L 64,38"] },
+    { name: "Bodycon",    tag: "Silhouette", viewBox: FL, paths: ["M 0,72 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,72 Z", ...SL, "M 4,44 Q 32,40 60,44"] },
+    { name: "Wrap",       tag: "Silhouette", viewBox: FL, paths: ["M 0,72 L 0,26 L 24,14 L 44,28 L 52,14 L 64,26 L 64,72 Z", ...SL] },
+    { name: "Shift Dress", tag: "Silhouette", viewBox: FL, paths: ["M 2,72 L 0,26 L 12,14 Q 32,24 52,14 L 64,26 L 62,72 Z", ...SL] },
+  ],
+
+  "Trousers": [
+    { name: "Straight Cut", tag: "Fit", viewBox: FL, paths: ["M 10,4 L 7,72 L 27,72 L 30,42 L 34,42 L 37,72 L 57,72 L 54,4 Z", "M 30,42 Q 32,36 34,42"] },
+    { name: "Slim Fit",     tag: "Fit", viewBox: FL, paths: ["M 12,4 L 10,72 L 28,72 L 30,42 L 34,42 L 36,72 L 52,72 L 50,4 Z", "M 30,42 Q 32,36 34,42"] },
+    { name: "Wide Leg",     tag: "Fit", viewBox: FL, paths: ["M 10,4 L 2,72 L 28,72 L 30,42 L 34,42 L 36,72 L 62,72 L 54,4 Z", "M 30,42 Q 32,36 34,42"] },
+    { name: "Flared",       tag: "Fit", viewBox: FL, paths: ["M 12,4 L 6,60 L 2,72 L 28,72 L 30,42 L 34,42 L 36,72 L 62,72 L 58,60 L 52,4 Z", "M 30,42 Q 32,36 34,42"] },
   ],
 };
 
-// ─── Measurement guide right panel ───────────────────────────────────────────
+// ─── Design + Guide right panel ───────────────────────────────────────────────
 
-function MeasurementGuidePanel({ fields, garmentType }: { fields: string[]; garmentType: string }) {
+function MeasurementGuidePanel({
+  fields,
+  garmentType,
+  onStyleSelect,
+}: {
+  fields: string[];
+  garmentType: string;
+  onStyleSelect: (name: string) => void;
+}) {
+  const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const sizeRef = SIZE_REFS[garmentType];
+  const styles = GARMENT_DESIGN_STYLES[garmentType] ?? [];
+
+  const handleStyle = (name: string) => {
+    setActiveStyle(name);
+    onStyleSelect(name);
+  };
 
   return (
-    <div className="space-y-4 border-l border-border pl-5">
-      <div className="flex items-center gap-1.5">
-        <BookOpen size={13} className="text-accent" />
-        <h3 className="text-sm font-semibold text-foreground">Measurement Guide</h3>
-      </div>
+    <div className="space-y-5 border-l border-border pl-5 overflow-y-auto max-h-[520px] pr-1">
 
-      <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-        {fields.map(f => {
-          const guide = MEASUREMENT_GUIDES[f];
-          return (
-            <div key={f} className="p-2.5 rounded-lg bg-muted/60 border border-border/50">
-              <p className="text-xs font-semibold text-foreground mb-0.5">{guide?.emoji ?? "📏"} {f}</p>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {guide?.tip ?? "Measure as appropriate for this garment."}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {sizeRef && (
+      {/* ── Design styles ── */}
+      {styles.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-foreground">Standard Size Reference</p>
-          <div className="overflow-hidden rounded-lg border border-border text-xs">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-muted/80">
-                  <th className="text-left px-2 py-1.5 text-muted-foreground font-medium">Size</th>
-                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Chest</th>
-                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Waist</th>
-                  <th className="text-center px-2 py-1.5 text-muted-foreground font-medium">Hip</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sizeRef.map((row, i) => (
-                  <tr key={row.size} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
-                    <td className="px-2 py-1.5 font-semibold text-foreground">{row.size}</td>
-                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.chest}</td>
-                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.waist}</td>
-                    <td className="px-2 py-1.5 text-center text-muted-foreground">{row.hip}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center gap-1.5">
+            <Shirt size={13} className="text-accent" />
+            <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">Design Styles</h3>
           </div>
-          <p className="text-xs text-muted-foreground/70">All measurements in inches</p>
+          <div className="grid grid-cols-2 gap-2">
+            {styles.map(style => {
+              const isActive = activeStyle === style.name;
+              return (
+                <button
+                  key={style.name}
+                  onClick={() => handleStyle(style.name)}
+                  className={`rounded-lg border p-1.5 text-left transition-all hover:shadow-sm ${
+                    isActive
+                      ? "border-accent bg-accent/8 shadow-sm"
+                      : "border-border/60 bg-muted/40 hover:border-accent/40"
+                  }`}
+                >
+                  <svg
+                    viewBox={style.viewBox}
+                    className="w-full h-[44px]"
+                    fill="none"
+                    stroke={isActive ? "hsl(var(--accent))" : "hsl(var(--foreground))"}
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={isActive ? 1 : 0.65}
+                  >
+                    {style.paths.map((d, i) => (
+                      <path key={i} d={d} />
+                    ))}
+                  </svg>
+                  <p className={`text-[10px] font-medium mt-0.5 leading-tight ${isActive ? "text-accent" : "text-foreground"}`}>
+                    {style.name}
+                  </p>
+                  <span className={`text-[9px] ${isActive ? "text-accent/70" : "text-muted-foreground"}`}>
+                    {style.tag}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {activeStyle && (
+            <p className="text-[10px] text-accent bg-accent/8 border border-accent/20 rounded px-2 py-1">
+              ✓ {activeStyle} added to notes
+            </p>
+          )}
         </div>
+      )}
+
+      <div className="border-t border-border" />
+
+      {/* ── Measurement guide ── */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <BookOpen size={13} className="text-accent" />
+          <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">Measurement Guide</h3>
+        </div>
+        <div className="space-y-2">
+          {fields.map(f => {
+            const guide = MEASUREMENT_GUIDES[f];
+            return (
+              <div key={f} className="p-2 rounded-lg bg-muted/60 border border-border/50">
+                <p className="text-[11px] font-semibold text-foreground mb-0.5">📐 {f}</p>
+                <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  {guide?.tip ?? "Measure as appropriate for this garment."}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Standard size reference ── */}
+      {sizeRef && (
+        <>
+          <div className="border-t border-border" />
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Standard Sizes</p>
+            <div className="overflow-hidden rounded-lg border border-border text-[10px]">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-muted/80">
+                    <th className="text-left px-2 py-1.5 text-muted-foreground font-medium">Size</th>
+                    <th className="text-center px-1 py-1.5 text-muted-foreground font-medium">Chest</th>
+                    <th className="text-center px-1 py-1.5 text-muted-foreground font-medium">Waist</th>
+                    <th className="text-center px-1 py-1.5 text-muted-foreground font-medium">Hip</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sizeRef.map((row, i) => (
+                    <tr key={row.size} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
+                      <td className="px-2 py-1.5 font-semibold text-foreground">{row.size}</td>
+                      <td className="px-1 py-1.5 text-center text-muted-foreground">{row.chest}</td>
+                      <td className="px-1 py-1.5 text-center text-muted-foreground">{row.waist}</td>
+                      <td className="px-1 py-1.5 text-center text-muted-foreground">{row.hip}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[9px] text-muted-foreground/70">All measurements in inches</p>
+          </div>
+        </>
       )}
     </div>
   );
@@ -178,6 +309,14 @@ function CustomerDetail({ id }: { id: number }) {
   const [notes, setNotes] = useState("");
 
   const fields = DEFAULT_MEASUREMENTS[garmentType] ?? ["Chest", "Waist", "Hip", "Length"];
+
+  const handleStyleSelect = (styleName: string) => {
+    setNotes(prev => {
+      const tag = `Style: ${styleName}`;
+      if (prev.includes(tag)) return prev;
+      return prev ? `${prev}\n${tag}` : tag;
+    });
+  };
 
   const handleSaveMeasurement = () => {
     const numericValues: Record<string, number> = {};
@@ -257,9 +396,9 @@ function CustomerDetail({ id }: { id: number }) {
         </TabsContent>
       </Tabs>
 
-      {/* ── Record Measurement Dialog — two-panel layout ── */}
+      {/* ── Record Measurement Dialog ── */}
       <Dialog open={showMeasure} onOpenChange={setShowMeasure}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Ruler size={16} className="text-accent" />
@@ -267,9 +406,9 @@ function CustomerDetail({ id }: { id: number }) {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid grid-cols-[1fr_240px] gap-0 py-2">
+          <div className="grid grid-cols-[1fr_248px] gap-0 flex-1 overflow-hidden">
             {/* Left: form */}
-            <div className="space-y-4 pr-5">
+            <div className="space-y-4 pr-5 overflow-y-auto">
               <div className="space-y-1.5">
                 <Label>Garment type</Label>
                 <select
@@ -284,7 +423,9 @@ function CustomerDetail({ id }: { id: number }) {
               <div className="grid grid-cols-2 gap-3">
                 {fields.map(f => (
                   <div key={f} className="space-y-1">
-                    <Label className="text-xs text-foreground">{f} <span className="text-muted-foreground font-normal">(inches)</span></Label>
+                    <Label className="text-xs text-foreground">
+                      {f} <span className="text-muted-foreground font-normal">(inches)</span>
+                    </Label>
                     <Input
                       type="number"
                       step="0.25"
@@ -302,16 +443,20 @@ function CustomerDetail({ id }: { id: number }) {
                   placeholder="Special fitting notes, posture details, alterations…"
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  rows={2}
+                  rows={3}
                 />
               </div>
             </div>
 
-            {/* Right: guide panel */}
-            <MeasurementGuidePanel fields={fields} garmentType={garmentType} />
+            {/* Right: design + guide panel */}
+            <MeasurementGuidePanel
+              fields={fields}
+              garmentType={garmentType}
+              onStyleSelect={handleStyleSelect}
+            />
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="pt-2 border-t border-border mt-2">
             <Button variant="outline" onClick={() => setShowMeasure(false)}>Cancel</Button>
             <Button onClick={handleSaveMeasurement} disabled={isPending}>
               {isPending ? "Saving…" : "Save Measurements"}
