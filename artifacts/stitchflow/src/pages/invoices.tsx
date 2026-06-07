@@ -9,10 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, FileText, CreditCard, Trash2 } from "lucide-react";
+import { Plus, FileText, CreditCard, Trash2, Printer } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListInvoicesQueryKey } from "@workspace/api-client-react";
+import { generateInvoicePdf } from "@/lib/invoicePdf";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-gray-100 text-gray-600",
@@ -103,11 +104,21 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         </div>
       )}
 
-      {invoice.dueAmount > 0 && (
-        <Button onClick={() => setShowPay(true)} className="w-full gap-2" size="sm">
-          <CreditCard size={14} /> Record Payment
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1 gap-2"
+          onClick={() => generateInvoicePdf(invoice)}
+        >
+          <Printer size={14} /> Print / Download PDF
         </Button>
-      )}
+        {invoice.dueAmount > 0 && (
+          <Button onClick={() => setShowPay(true)} className="flex-1 gap-2" size="sm">
+            <CreditCard size={14} /> Record Payment
+          </Button>
+        )}
+      </div>
 
       <Dialog open={showPay} onOpenChange={setShowPay}>
         <DialogContent className="sm:max-w-sm">
