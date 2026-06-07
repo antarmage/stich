@@ -1,0 +1,3 @@
+- [Orval mutation wrapper](orval-mutation-wrapper.md) — all Orval-generated mutations take `{ data: InputType }`, NOT the raw input directly
+- [Mobile auth flow](mobile-auth-flow.md) — JWT in AsyncStorage, setAuthTokenGetter wired in AuthContext useEffect, app/index.tsx does auth redirect
+- [StyleSheet pitfall](stylesheet-pitfall.md) — duplicate keys in StyleSheet.create cause "Invalid value used as weak map key"; string values (e.g. hex colors) as style values crash the app
