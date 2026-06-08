@@ -19,7 +19,7 @@ const ownerNav: NavEntry[] = [
   { kind: "link", href: "/orders",      icon: ClipboardList,   label: "Orders" },
   { kind: "link", href: "/production",  icon: Factory,         label: "Production" },
   { kind: "link", href: "/customers",   icon: Users,           label: "Customers" },
-  { kind: "link", href: "/customers",   icon: Ruler,           label: "Measurements" },
+  { kind: "link", href: "/measurements", icon: Ruler,           label: "Measurements" },
   { kind: "link", href: "/inventory",   icon: Package,         label: "Inventory" },
   { kind: "link", href: "/invoices",    icon: Receipt,         label: "Billing" },
   { kind: "link", href: "/designs",     icon: Palette,         label: "Designs", badge: "NEW" },
