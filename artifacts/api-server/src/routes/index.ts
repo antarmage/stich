@@ -11,6 +11,7 @@ import invoicesRouter from "./invoices.js";
 import trackRouter from "./track.js";
 import designRouter from "./design.js";
 import storageRouter from "./storage.js";
+import pricingRouter from "./pricing.js";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(invoicesRouter);
 router.use(trackRouter);
 router.use(designRouter);
 router.use(storageRouter);
+router.use(pricingRouter);
 
 export default router;

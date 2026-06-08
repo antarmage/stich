@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: pricing
+    description: Garment pricing rate cards
   - name: health
     description: Health operations
   - name: auth
@@ -833,6 +835,43 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  # PRICING
+  /pricing:
+    get:
+      operationId: listPricingRules
+      tags: [pricing]
+      summary: List all pricing rules for the tenant
+      responses:
+        "200":
+          description: Pricing rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PricingRule"
+    put:
+      operationId: upsertPricingRules
+      tags: [pricing]
+      summary: Batch upsert pricing rules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/PricingRuleInput"
+      responses:
+        "200":
+          description: Saved pricing rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PricingRule"
 
   # INVENTORY
   /inventory:
@@ -2191,6 +2230,31 @@ components:
           type: string
         notes:
           type: string
+
+    # PRICING
+    PricingRule:
+      type: object
+      required: [id, garmentType, orderType, basePrice]
+      properties:
+        id:
+          type: integer
+        garmentType:
+          type: string
+        orderType:
+          type: string
+        basePrice:
+          type: number
+
+    PricingRuleInput:
+      type: object
+      required: [garmentType, orderType, basePrice]
+      properties:
+        garmentType:
+          type: string
+        orderType:
+          type: string
+        basePrice:
+          type: number
 
     # STORAGE
     UploadUrlRequest:

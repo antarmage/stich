@@ -26,6 +26,7 @@ export const ordersTable = pgTable("orders", {
   embroideryComplexity: text("embroidery_complexity").default("none"),
   numberOfPieces: integer("number_of_pieces").default(1),
   workerEtaRemarks: text("worker_eta_remarks"),
+  orderType: text("order_type").notNull().default("with_material"),
   advanceAmount: doublePrecision("advance_amount").default(0),
   totalAmount: doublePrecision("total_amount").default(0),
   paidAmount: doublePrecision("paid_amount").default(0),

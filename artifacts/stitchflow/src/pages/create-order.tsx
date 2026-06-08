@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import {
-  useListCustomers, useListStaff, useCreateOrder, useListMeasurements,
+  useListCustomers, useListStaff, useCreateOrder, useListMeasurements, useListPricingRules,
 } from "@workspace/api-client-react";
 import type { Customer } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -69,7 +69,7 @@ const emptyDraft: Draft = {
   frontNeck: "", backNeck: "", sleeveStyle: "", embellishment: "", otherDetails: "",
   useExistingMeasurements: true, measurements: emptyMeasurements, measurementNotes: "",
   deliveryOption: "safe", deliveryDate: format(addDays(new Date(), 8), "yyyy-MM-dd"),
-  priority: "normal", orderType: "regular",
+  priority: "normal", orderType: "with_material",
   assignedStaffId: "", assignedStaffName: "", staffNotes: "",
   totalAmount: "", advanceAmount: "", paymentMode: "Cash",
   additionalCharges: [],
@@ -691,14 +691,21 @@ function DeliveryStep({ draft, setDraft, onNext, onBack }: {
           {/* Order type */}
           <div className="space-y-2">
             <p className="text-[13px] font-semibold text-[#1C2B4A]">Order Type</p>
-            <div className="flex gap-4">
-              {[{v:"regular",l:"Regular"},{v:"bridal",l:"Bridal"}].map(({v,l})=>(
-                <label key={v} className="flex items-center gap-2 cursor-pointer" onClick={()=>setDraft(d=>({...d,orderType:v}))}>
-                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${draft.orderType===v?"border-[#1C2B4A]":"border-gray-300"}`}>
-                    {draft.orderType===v && <div className="w-2 h-2 rounded-full bg-[#1C2B4A]"/>}
+            <div className="flex gap-3">
+              {[
+                { v: "with_material",  l: "With Material",  sub: "Boutique provides fabric" },
+                { v: "stitching_only", l: "Stitching Only",  sub: "Customer brings fabric"   },
+              ].map(({v,l,sub}) => (
+                <button key={v} onClick={() => setDraft(d => ({...d, orderType: v}))}
+                  className={`flex-1 px-4 py-3 rounded-xl border-2 text-left transition-all ${draft.orderType===v?"border-[#1C2B4A] bg-[#1C2B4A]/5":"border-gray-200 hover:border-gray-300"}`}>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${draft.orderType===v?"border-[#1C2B4A]":"border-gray-300"}`}>
+                      {draft.orderType===v && <div className="w-1.5 h-1.5 rounded-full bg-[#1C2B4A]"/>}
+                    </div>
+                    <span className="text-[13px] font-semibold text-[#1C2B4A]">{l}</span>
                   </div>
-                  <span className="text-[13px] text-[#1C2B4A]">{l}</span>
-                </label>
+                  <p className="text-[11px] text-gray-400 pl-[22px]">{sub}</p>
+                </button>
               ))}
             </div>
           </div>
@@ -770,6 +777,11 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
   const balance = Math.max(0, total - advance);
   const pct     = total > 0 ? Math.round((advance / total) * 100) : 0;
 
+  const { data: pricingRules } = useListPricingRules();
+  const suggestedPrice = pricingRules?.find(
+    r => r.garmentType === draft.garmentType && r.orderType === draft.orderType && r.basePrice > 0
+  )?.basePrice ?? null;
+
   const addCharge = () => setDraft(d=>({...d,additionalCharges:[...d.additionalCharges,{type:"",amount:""}]}));
   const setCharge = (i:number, key:keyof AdditionalCharge, val:string) =>
     setDraft(d=>({...d,additionalCharges:d.additionalCharges.map((c,j)=>j===i?{...c,[key]:val}:c)}));
@@ -786,6 +798,29 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
       {/* Left */}
       <div className="flex-1 min-w-0 flex flex-col gap-4">
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 flex flex-col gap-5">
+          {/* Rate card suggestion */}
+          {suggestedPrice !== null && !draft.totalAmount && (
+            <div className="flex items-center justify-between bg-[#1C2B4A]/5 border border-[#1C2B4A]/20 rounded-xl px-4 py-3">
+              <div>
+                <p className="text-[12px] font-semibold text-[#1C2B4A]">Rate card suggests ₹{suggestedPrice.toLocaleString("en-IN")}</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">{draft.garmentType} · {draft.orderType === "stitching_only" ? "Stitching Only" : "With Material"}</p>
+              </div>
+              <button
+                onClick={() => setDraft(d => ({...d, totalAmount: String(suggestedPrice)}))}
+                className="px-3 py-1.5 bg-[#1C2B4A] text-white text-[11px] font-semibold rounded-lg hover:bg-[#243659] transition-colors"
+              >
+                Apply
+              </button>
+            </div>
+          )}
+          {suggestedPrice !== null && draft.totalAmount && parseFloat(draft.totalAmount) !== suggestedPrice && (
+            <div className="flex items-center gap-2 text-[11px] text-gray-400 px-1">
+              <span>Rate card: ₹{suggestedPrice.toLocaleString("en-IN")}</span>
+              <button onClick={() => setDraft(d => ({...d, totalAmount: String(suggestedPrice)}))}
+                className="text-[#1C2B4A] underline font-medium">Apply</button>
+            </div>
+          )}
+
           {/* Order Amount big numbers */}
           <div>
             <p className="text-[14px] font-bold text-[#1C2B4A] mb-3">Order Amount</p>

@@ -52,6 +52,8 @@ export * from './orderTracking';
 export * from './orderUpdate';
 export * from './payment';
 export * from './paymentInput';
+export * from './pricingRule';
+export * from './pricingRuleInput';
 export * from './product';
 export * from './productInput';
 export * from './productionStage';

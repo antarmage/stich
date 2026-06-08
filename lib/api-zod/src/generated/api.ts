@@ -882,6 +882,37 @@ export const DeleteProductParams = zod.object({
 
 
 /**
+ * @summary List all pricing rules for the tenant
+ */
+export const ListPricingRulesResponseItem = zod.object({
+  "id": zod.number(),
+  "garmentType": zod.string(),
+  "orderType": zod.string(),
+  "basePrice": zod.number()
+})
+export const ListPricingRulesResponse = zod.array(ListPricingRulesResponseItem)
+
+
+/**
+ * @summary Batch upsert pricing rules
+ */
+export const UpsertPricingRulesBodyItem = zod.object({
+  "garmentType": zod.string(),
+  "orderType": zod.string(),
+  "basePrice": zod.number()
+})
+export const UpsertPricingRulesBody = zod.array(UpsertPricingRulesBodyItem)
+
+export const UpsertPricingRulesResponseItem = zod.object({
+  "id": zod.number(),
+  "garmentType": zod.string(),
+  "orderType": zod.string(),
+  "basePrice": zod.number()
+})
+export const UpsertPricingRulesResponse = zod.array(UpsertPricingRulesResponseItem)
+
+
+/**
  * @summary List inventory items
  */
 export const ListInventoryQueryParams = zod.object({

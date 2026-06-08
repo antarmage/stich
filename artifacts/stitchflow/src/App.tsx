@@ -18,6 +18,7 @@ import MeasurementPage from "@/pages/measurement";
 import MeasurementsPage from "@/pages/measurements";
 import TailorPage from "@/pages/tailor";
 import ReceptionistPage from "@/pages/receptionist";
+import PricingPage from "@/pages/pricing";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -76,6 +77,9 @@ function AuthenticatedRoutes() {
         </Route>
         <Route path="/inventory">
           {isOwner ? <InventoryPage /> : <Redirect to="/production" />}
+        </Route>
+        <Route path="/pricing">
+          {isOwner ? <PricingPage /> : <Redirect to="/production" />}
         </Route>
         <Route component={NotFound} />
       </Switch>

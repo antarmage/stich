@@ -7,3 +7,4 @@ export * from "./products";
 export * from "./activity";
 export * from "./invoices";
 export * from "./design";
+export * from "./pricing";

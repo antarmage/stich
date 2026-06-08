@@ -59,6 +59,8 @@ import type {
   OrderTracking,
   OrderUpdate,
   PaymentInput,
+  PricingRule,
+  PricingRuleInput,
   Product,
   ProductInput,
   ProductListResponse,
@@ -3151,6 +3153,154 @@ export const useDeleteProduct = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteProductMutationOptions(options));
+    }
+
+export const getListPricingRulesUrl = () => {
+
+
+
+
+  return `/api/pricing`
+}
+
+/**
+ * @summary List all pricing rules for the tenant
+ */
+export const listPricingRules = async ( options?: RequestInit): Promise<PricingRule[]> => {
+
+  return customFetch<PricingRule[]>(getListPricingRulesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPricingRulesQueryKey = () => {
+    return [
+    `/api/pricing`
+    ] as const;
+    }
+
+
+export const getListPricingRulesQueryOptions = <TData = Awaited<ReturnType<typeof listPricingRules>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPricingRules>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPricingRulesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPricingRules>>> = ({ signal }) => listPricingRules({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPricingRules>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPricingRulesQueryResult = NonNullable<Awaited<ReturnType<typeof listPricingRules>>>
+export type ListPricingRulesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all pricing rules for the tenant
+ */
+
+export function useListPricingRules<TData = Awaited<ReturnType<typeof listPricingRules>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPricingRules>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPricingRulesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpsertPricingRulesUrl = () => {
+
+
+
+
+  return `/api/pricing`
+}
+
+/**
+ * @summary Batch upsert pricing rules
+ */
+export const upsertPricingRules = async (pricingRuleInput: PricingRuleInput[], options?: RequestInit): Promise<PricingRule[]> => {
+
+  return customFetch<PricingRule[]>(getUpsertPricingRulesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      pricingRuleInput,)
+  }
+);}
+
+
+
+
+export const getUpsertPricingRulesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertPricingRules>>, TError,{data: BodyType<PricingRuleInput[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertPricingRules>>, TError,{data: BodyType<PricingRuleInput[]>}, TContext> => {
+
+const mutationKey = ['upsertPricingRules'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertPricingRules>>, {data: BodyType<PricingRuleInput[]>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  upsertPricingRules(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertPricingRulesMutationResult = NonNullable<Awaited<ReturnType<typeof upsertPricingRules>>>
+    export type UpsertPricingRulesMutationBody = BodyType<PricingRuleInput[]>
+    export type UpsertPricingRulesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Batch upsert pricing rules
+ */
+export const useUpsertPricingRules = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertPricingRules>>, TError,{data: BodyType<PricingRuleInput[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertPricingRules>>,
+        TError,
+        {data: BodyType<PricingRuleInput[]>},
+        TContext
+      > => {
+      return useMutation(getUpsertPricingRulesMutationOptions(options));
     }
 
 export const getListInventoryUrl = (params?: ListInventoryParams,) => {

@@ -571,6 +571,19 @@ export interface CustomerDesignInput {
   notes?: string;
 }
 
+export interface PricingRule {
+  id: number;
+  garmentType: string;
+  orderType: string;
+  basePrice: number;
+}
+
+export interface PricingRuleInput {
+  garmentType: string;
+  orderType: string;
+  basePrice: number;
+}
+
 export interface UploadUrlRequest {
   name: string;
   size: number;
