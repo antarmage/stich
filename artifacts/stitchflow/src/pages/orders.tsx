@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useGetOrdersKanban, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff } from "@workspace/api-client-react";
+import { useGetOrdersKanban, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff, useListMeasurements } from "@workspace/api-client-react";
 import type { Order, KanbanColumn } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2, Sparkles, Ruler } from "lucide-react";
 import { useLocation } from "wouter";
 import { format, parseISO } from "date-fns";
@@ -832,6 +833,14 @@ function OrderCard({
   const [, navigate] = useLocation();
   const isOverdue = order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < new Date() && order.status !== "delivered";
 
+  const { data: measurements } = useListMeasurements(order.customerId);
+  const garmentMeasurements = (measurements ?? []).filter(
+    m => m.garmentType === order.garmentType
+  );
+  const latestMeasurement = garmentMeasurements.length > 0
+    ? garmentMeasurements.reduce((a, b) => (a.createdAt > b.createdAt ? a : b))
+    : null;
+
   return (
     <div
       draggable
@@ -873,16 +882,29 @@ function OrderCard({
               {Math.round((order.paidAmount / order.totalAmount) * 100)}% paid
             </span>
           )}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`);
-            }}
-            className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
-            title="Record Measurement"
-          >
-            <Ruler size={13} />
-          </button>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`);
+                  }}
+                  className="relative p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
+                >
+                  <Ruler size={13} />
+                  {latestMeasurement && (
+                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-green-500 ring-1 ring-card" />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {latestMeasurement
+                  ? `${order.garmentType} measurements on file — ${format(parseISO(latestMeasurement.createdAt), "MMM d, yyyy")}`
+                  : "Record measurement"}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <button
             onClick={(e) => { e.stopPropagation(); onDesignClick(order); }}
             className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
