@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import type { Order } from "@workspace/api-client-react";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import React, { useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Alert,
   Linking,
@@ -41,7 +41,11 @@ const MEASUREMENT_FIELDS: { key: string; label: string }[] = [
 const GARMENT_TYPES = ["Salwar Kameez", "Saree Blouse", "Lehenga", "Kurti", "Shirt", "Trousers", "Suit", "Other"];
 
 export default function CustomerDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, openMeasurement, garmentType: garmentTypeParam } = useLocalSearchParams<{
+    id: string;
+    openMeasurement?: string;
+    garmentType?: string;
+  }>();
   const colors = useColors();
   const navigation = useNavigation();
   const router = useRouter();
@@ -62,6 +66,8 @@ export default function CustomerDetailScreen() {
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measNotes, setMeasNotes] = useState("");
 
+  const autoOpenHandled = useRef(false);
+
   useLayoutEffect(() => {
     navigation.setOptions({
       title: customer?.name ?? "Customer",
@@ -70,6 +76,23 @@ export default function CustomerDetailScreen() {
       headerTitleStyle: { fontFamily: "Inter_700Bold" },
     });
   }, [navigation, customer, colors]);
+
+  useEffect(() => {
+    if (openMeasurement === "true" && !autoOpenHandled.current) {
+      autoOpenHandled.current = true;
+      const preselected = garmentTypeParam ?? "Salwar Kameez";
+      setGarmentType(preselected);
+      if (latestMeasurement) {
+        const prefilled: Record<string, string> = {};
+        MEASUREMENT_FIELDS.forEach(({ key }) => {
+          const val = latestMeasurement.values[key];
+          if (val != null) prefilled[key] = String(val);
+        });
+        setMeasValues(prefilled);
+      }
+      setMeasModal(true);
+    }
+  }, [openMeasurement, garmentTypeParam, latestMeasurement]);
 
   const openMeasModal = () => {
     if (latestMeasurement) {

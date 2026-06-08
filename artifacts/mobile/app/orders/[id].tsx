@@ -4,7 +4,7 @@ import {
   useGetOrderStages,
   useUpdateOrderStatus,
 } from "@workspace/api-client-react";
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useLayoutEffect, useState } from "react";
 import {
@@ -85,6 +85,7 @@ export default function OrderDetailScreen() {
   const [showCustomerInput, setShowCustomerInput] = useState(false);
 
   const orderId = Number(id);
+  const router = useRouter();
 
   const { data: order, isLoading, refetch } = useGetOrder(orderId);
   const { data: stages } = useGetOrderStages(orderId);
@@ -257,6 +258,20 @@ export default function OrderDetailScreen() {
         <Row label="Customer" value={order.customerName} />
         {order.customerPhone && <Row label="Phone" value={order.customerPhone} />}
         <Row label="Garment" value={order.garmentType} />
+        <Pressable
+          onPress={() =>
+            router.push(
+              `/customers/${order.customerId}?openMeasurement=true&garmentType=${encodeURIComponent(order.garmentType)}`
+            )
+          }
+          style={({ pressed }) => [
+            styles.measBtn,
+            { backgroundColor: colors.secondary, borderColor: colors.border, borderRadius: colors.radius, opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Feather name="edit-2" size={14} color={colors.accent} />
+          <Text style={[styles.measBtnText, { color: colors.accent }]}>Record Measurement</Text>
+        </Pressable>
         {order.description && <Row label="Description" value={order.description} />}
         {order.assignedStaffName && <Row label="Assigned to" value={order.assignedStaffName} />}
         {order.promisedDeliveryDate && (
@@ -563,4 +578,6 @@ const styles = StyleSheet.create({
   customerInput: { borderWidth: 1, borderRadius: 8, padding: 11, fontSize: 14, fontFamily: "Inter_400Regular" },
   inputBtnRow: { flexDirection: "row", gap: 8 },
   cancelBtn: { borderWidth: 1, padding: 13, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  measBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, padding: 11, borderWidth: 1, marginTop: 2 },
+  measBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 });
