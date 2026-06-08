@@ -15,23 +15,23 @@ type NavEntry =
   | { kind: "divider" };
 
 const ownerNav: NavEntry[] = [
-  { kind: "link", href: "/",             icon: LayoutDashboard, label: "Dashboard" },
-  { kind: "link", href: "/orders",       icon: ClipboardList,   label: "Orders" },
-  { kind: "link", href: "/customers",    icon: Users,           label: "Customers" },
-  { kind: "link", href: "/customers",    icon: Ruler,           label: "Measurements" },
-  { kind: "link", href: "/inventory",    icon: Package,         label: "Inventory" },
-  { kind: "link", href: "/production",   icon: Factory,         label: "Production" },
-  { kind: "link", href: "/invoices",     icon: Receipt,         label: "Billing" },
-  { kind: "link", href: "/designs",      icon: Palette,         label: "Designs", badge: "NEW" },
-  { kind: "link", href: "/reports",      icon: BarChart3,       label: "Reports" },
+  { kind: "link", href: "/",            icon: LayoutDashboard, label: "Dashboard" },
+  { kind: "link", href: "/orders",      icon: ClipboardList,   label: "Orders" },
+  { kind: "link", href: "/production",  icon: Factory,         label: "Production" },
+  { kind: "link", href: "/customers",   icon: Users,           label: "Customers" },
+  { kind: "link", href: "/customers",   icon: Ruler,           label: "Measurements" },
+  { kind: "link", href: "/inventory",   icon: Package,         label: "Inventory" },
+  { kind: "link", href: "/invoices",    icon: Receipt,         label: "Billing" },
+  { kind: "link", href: "/designs",     icon: Palette,         label: "Designs", badge: "NEW" },
+  { kind: "link", href: "/reports",     icon: BarChart3,       label: "Reports" },
   { kind: "divider" },
-  { kind: "link", href: "/staff",        icon: UserCog,         label: "Staff" },
-  { kind: "link", href: "/settings",     icon: Settings,        label: "Settings" },
+  { kind: "link", href: "/staff",       icon: UserCog,         label: "Staff" },
+  { kind: "link", href: "/settings",    icon: Settings,        label: "Settings" },
 ];
 
 const staffNav: NavEntry[] = [
-  { kind: "link", href: "/",       icon: LayoutDashboard, label: "Dashboard" },
-  { kind: "link", href: "/orders", icon: ClipboardList,   label: "Orders" },
+  { kind: "link", href: "/",           icon: LayoutDashboard, label: "Dashboard" },
+  { kind: "link", href: "/production", icon: Factory,         label: "Production" },
 ];
 
 function NavItem({ href, icon: Icon, label, badge, onClick }: {

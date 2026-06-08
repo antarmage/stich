@@ -32,26 +32,26 @@ function AuthenticatedRoutes() {
     <Layout>
       <Switch>
         <Route path="/" component={DashboardPage} />
-        <Route path="/orders" component={OrdersPage} />
+        <Route path="/production" component={OrdersPage} />
         {/* Owner-only routes — redirect staff away */}
         <Route path="/customers/:id/measure">
           {(params: { id?: string }) =>
             isOwner
               ? <MeasurementPage id={parseInt(params?.id ?? "0")} />
-              : <Redirect to="/orders" />
+              : <Redirect to="/production" />
           }
         </Route>
         <Route path="/customers">
-          {isOwner ? <CustomersPage /> : <Redirect to="/orders" />}
+          {isOwner ? <CustomersPage /> : <Redirect to="/production" />}
         </Route>
         <Route path="/invoices">
-          {isOwner ? <InvoicesPage /> : <Redirect to="/orders" />}
+          {isOwner ? <InvoicesPage /> : <Redirect to="/production" />}
         </Route>
         <Route path="/staff">
-          {isOwner ? <StaffPage /> : <Redirect to="/orders" />}
+          {isOwner ? <StaffPage /> : <Redirect to="/production" />}
         </Route>
         <Route path="/inventory">
-          {isOwner ? <InventoryPage /> : <Redirect to="/orders" />}
+          {isOwner ? <InventoryPage /> : <Redirect to="/production" />}
         </Route>
         <Route component={NotFound} />
       </Switch>

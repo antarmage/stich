@@ -1125,7 +1125,7 @@ export default function OrdersPage() {
       {/* ── Header ── */}
       <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between gap-4 shrink-0">
         <div>
-          <h1 className="text-[17px] font-bold text-[#1C2B4A] leading-none">Orders</h1>
+          <h1 className="text-[17px] font-bold text-[#1C2B4A] leading-none">Production</h1>
           <p className="text-[12px] text-gray-500 mt-0.5">
             Visual overview of all orders · Drag &amp; drop to update status · Click on a card for details
           </p>
