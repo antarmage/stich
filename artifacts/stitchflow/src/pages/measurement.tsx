@@ -18,6 +18,11 @@ import { BodyPersonaSvg, MeasurementGuidePanel } from "@/components/MeasurementG
 
 // ─── Measurement Page ─────────────────────────────────────────────────────────
 
+function getInitialGarmentType(): string {
+  const param = new URLSearchParams(window.location.search).get("garment") ?? "";
+  return GARMENT_TYPES.includes(param) ? param : "Blouse";
+}
+
 export default function MeasurementPage({ id }: { id: number }) {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
@@ -26,7 +31,7 @@ export default function MeasurementPage({ id }: { id: number }) {
   const { data: measurements } = useListMeasurements(id);
   const { mutate: createMeasurement, isPending } = useCreateMeasurement();
 
-  const [garmentType, setGarmentType] = useState("Blouse");
+  const [garmentType, setGarmentType] = useState(getInitialGarmentType);
   const [values, setValues] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
 

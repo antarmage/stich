@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2, Sparkles } from "lucide-react";
+import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2, Sparkles, Ruler } from "lucide-react";
+import { useLocation } from "wouter";
 import { format, parseISO } from "date-fns";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { getGetOrdersKanbanQueryKey } from "@workspace/api-client-react";
@@ -828,6 +829,7 @@ function OrderCard({
   onDragStart: (id: number) => void;
   onDesignClick: (order: Order) => void;
 }) {
+  const [, navigate] = useLocation();
   const isOverdue = order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < new Date() && order.status !== "delivered";
 
   return (
@@ -871,6 +873,16 @@ function OrderCard({
               {Math.round((order.paidAmount / order.totalAmount) * 100)}% paid
             </span>
           )}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`);
+            }}
+            className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
+            title="Record Measurement"
+          >
+            <Ruler size={13} />
+          </button>
           <button
             onClick={(e) => { e.stopPropagation(); onDesignClick(order); }}
             className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
