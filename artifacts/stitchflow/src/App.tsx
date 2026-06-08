@@ -31,6 +31,21 @@ const queryClient = new QueryClient({
 function AuthenticatedRoutes() {
   const { user } = useAuth();
   const isOwner = user?.role === "owner";
+  const isReceptionist = user?.role === "receptionist";
+
+  // Receptionist gets a locked-down view: only Front Desk + Billing
+  if (isReceptionist) {
+    return (
+      <Layout>
+        <Switch>
+          <Route path="/" component={() => <Redirect to="/receptionist" />} />
+          <Route path="/receptionist" component={ReceptionistPage} />
+          <Route path="/invoices" component={InvoicesPage} />
+          <Route component={() => <Redirect to="/receptionist" />} />
+        </Switch>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

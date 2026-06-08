@@ -165,9 +165,12 @@ function CustomerRow({ customer, orders, onNewOrder }: {
 
   return (
     <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
-      <button
-        className="w-full flex items-center gap-3 p-4 hover:bg-gray-50/50 transition-colors text-left"
+      <div
+        className="flex items-center gap-3 p-4 hover:bg-gray-50/50 transition-colors cursor-pointer"
         onClick={() => setOpen(p => !p)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={e => e.key === "Enter" && setOpen(p => !p)}
       >
         <Avatar name={customer.name} size={40} />
         <div className="flex-1 min-w-0">
@@ -190,7 +193,7 @@ function CustomerRow({ customer, orders, onNewOrder }: {
           </button>
           {open ? <ChevronDown size={15} className="text-gray-400" /> : <ChevronRight size={15} className="text-gray-400" />}
         </div>
-      </button>
+      </div>
 
       {open && (
         <div className="border-t border-gray-100 bg-[#F8F6F3]/50">

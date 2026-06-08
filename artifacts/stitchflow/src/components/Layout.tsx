@@ -36,6 +36,11 @@ const staffNav: NavEntry[] = [
   { kind: "link", href: "/production", icon: Factory,         label: "Production" },
 ];
 
+const receptionistNav: NavEntry[] = [
+  { kind: "link", href: "/receptionist", icon: ConciergeBell, label: "Front Desk" },
+  { kind: "link", href: "/invoices",     icon: Receipt,       label: "Billing" },
+];
+
 function NavItem({ href, icon: Icon, label, badge, onClick }: {
   href: string; icon: React.ElementType; label: string; badge?: string; onClick?: () => void;
 }) {
@@ -65,7 +70,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isOwner = user?.role === "owner";
-  const navItems = isOwner ? ownerNav : staffNav;
+  const isReceptionist = user?.role === "receptionist";
+  const navItems = isOwner ? ownerNav : isReceptionist ? receptionistNav : staffNav;
 
   const initials = user?.name
     ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
