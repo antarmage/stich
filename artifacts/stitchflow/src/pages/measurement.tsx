@@ -45,6 +45,9 @@ export default function MeasurementPage({ id }: { id: number }) {
     setNotes(p => p.includes(tag) ? p : p ? `${p}\n${tag}` : tag);
   };
 
+  // Navigate back to the customer list with this customer pre-selected
+  const goBack = () => navigate(`/customers?selected=${id}`);
+
   const handleSave = () => {
     const numericValues: Record<string, number> = {};
     for (const f of fields) {
@@ -56,12 +59,13 @@ export default function MeasurementPage({ id }: { id: number }) {
       {
         onSuccess: () => {
           qc.invalidateQueries({ queryKey: getListMeasurementsQueryKey(id) });
-          navigate("/customers");
+          goBack();
         },
       }
     );
   };
 
+  // Numeric values for the live body diagram annotations
   const bodyValues = {
     chest: parseFloat(values["Chest"] ?? values["Blouse Chest"] ?? "") || undefined,
     waist: parseFloat(values["Waist"] ?? values["Blouse Waist"] ?? "") || undefined,
@@ -78,27 +82,27 @@ export default function MeasurementPage({ id }: { id: number }) {
 
   return (
     <div className="flex flex-col" style={{ height: "calc(100vh - 64px)" }}>
-      {/* ── Header ── */}
+
+      {/* ── Header breadcrumb ── */}
       <div className="border-b border-border bg-background px-6 py-3 shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <button
-              onClick={() => navigate("/customers")}
-              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              onClick={goBack}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0"
             >
-              <ChevronLeft size={15} />
-              Customers
+              <ChevronLeft size={15} /> Customers
             </button>
             <span className="text-muted-foreground/40 text-sm">/</span>
-            <span className="text-sm font-medium text-foreground">{customer.name}</span>
+            <span className="text-sm font-medium text-foreground truncate">{customer.name}</span>
             <span className="text-muted-foreground/40 text-sm">/</span>
-            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground shrink-0">
               <Ruler size={13} className="text-accent" />
               Record Measurement
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             {prevMeasurement && (
               <span className="text-[11px] text-muted-foreground hidden sm:block">
                 Last {garmentType}: {format(parseISO(prevMeasurement.createdAt), "MMM d, yyyy")}
@@ -120,7 +124,7 @@ export default function MeasurementPage({ id }: { id: number }) {
 
         {prevMeasurement && (
           <p className="text-[11px] text-amber-600/80 bg-amber-50 border border-amber-200/60 rounded px-2.5 py-1 mt-2 w-fit">
-            Previous {garmentType} measurements shown as placeholders — enter new values to update
+            Previous {garmentType} measurements shown as placeholders — enter new values to record an updated session
           </p>
         )}
       </div>
@@ -128,16 +132,20 @@ export default function MeasurementPage({ id }: { id: number }) {
       {/* ── Two-column content ── */}
       <div className="flex-1 grid grid-cols-[1fr_296px] overflow-hidden">
 
-        {/* Left: form */}
+        {/* Left: annotated body diagram + zone-grouped form */}
         <div className="overflow-y-auto p-6">
-          <div className="max-w-xl space-y-6">
+          <div className="max-w-2xl space-y-6">
 
-            {/* Body diagram */}
+            {/* Annotated body diagram with garment-specific callouts */}
             <div className="flex justify-center py-2">
-              <BodyPersonaSvg measurements={bodyValues} width={170} height={315} />
+              <BodyPersonaSvg
+                measurements={bodyValues}
+                width={280}
+                fields={fields}
+              />
             </div>
 
-            {/* Zone-grouped fields */}
+            {/* Zone-grouped measurement fields */}
             {fieldsByZone.map(({ zone, fields: zFields }) => (
               <ZoneSection
                 key={zone}
@@ -149,7 +157,7 @@ export default function MeasurementPage({ id }: { id: number }) {
               />
             ))}
 
-            {/* Catch-all for unmapped fields */}
+            {/* Catch-all for any field not in a defined zone */}
             {ungroupedFields.length > 0 && (
               <ZoneSection
                 zone="Other"
@@ -160,7 +168,7 @@ export default function MeasurementPage({ id }: { id: number }) {
               />
             )}
 
-            {/* Notes */}
+            {/* Fitting notes */}
             <div className="space-y-3">
               <SectionDivider label="Notes" />
               <Textarea
@@ -171,9 +179,9 @@ export default function MeasurementPage({ id }: { id: number }) {
               />
             </div>
 
-            {/* Action buttons */}
+            {/* Save / Cancel */}
             <div className="flex gap-3 pb-8">
-              <Button variant="outline" onClick={() => navigate("/customers")}>
+              <Button variant="outline" onClick={goBack}>
                 Cancel
               </Button>
               <Button onClick={handleSave} disabled={isPending} className="gap-1.5">
@@ -187,7 +195,7 @@ export default function MeasurementPage({ id }: { id: number }) {
           </div>
         </div>
 
-        {/* Right: guide panel */}
+        {/* Right: reference images, design styles, measurement guide */}
         <div className="overflow-hidden border-l border-border">
           <div className="p-4 h-full">
             <MeasurementGuidePanel
@@ -205,7 +213,7 @@ export default function MeasurementPage({ id }: { id: number }) {
   );
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Sub-components ───────────────────────────────────────────────────────────
 
 function SectionDivider({ label }: { label: string }) {
   return (
@@ -248,7 +256,9 @@ function ZoneSection({
               placeholder={prevValues[f] != null ? String(prevValues[f]) : "0.00"}
               value={values[f] ?? ""}
               onChange={e => onChange(f, e.target.value)}
-              className={prevValues[f] != null && !values[f] ? "placeholder:text-amber-500/70 placeholder:text-xs" : ""}
+              className={prevValues[f] != null && !values[f]
+                ? "placeholder:text-amber-500/60 placeholder:text-xs"
+                : ""}
             />
           </div>
         ))}

@@ -219,7 +219,12 @@ export default function CustomersPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  // Restore selection when navigating back from the measurement page
+  const [selectedId, setSelectedId] = useState<number | null>(() => {
+    const raw = new URLSearchParams(window.location.search).get("selected");
+    return raw ? parseInt(raw) : null;
+  });
   const [showNew, setShowNew] = useState(false);
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", email: "", whatsapp: "", address: "", notes: "" });
 
