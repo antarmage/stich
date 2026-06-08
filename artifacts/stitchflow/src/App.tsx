@@ -9,6 +9,7 @@ import LoginPage from "@/pages/login";
 import RegisterPage from "@/pages/register";
 import DashboardPage from "@/pages/dashboard";
 import OrdersPage from "@/pages/orders";
+import CreateOrderPage from "@/pages/create-order";
 import CustomersPage from "@/pages/customers";
 import InvoicesPage from "@/pages/invoices";
 import StaffPage from "@/pages/staff";
@@ -32,6 +33,7 @@ function AuthenticatedRoutes() {
     <Layout>
       <Switch>
         <Route path="/" component={DashboardPage} />
+        <Route path="/orders" component={CreateOrderPage} />
         <Route path="/production" component={OrdersPage} />
         {/* Owner-only routes — redirect staff away */}
         <Route path="/customers/:id/measure">
