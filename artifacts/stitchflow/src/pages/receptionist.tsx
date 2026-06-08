@@ -6,16 +6,19 @@ import {
   UserPlus, ClipboardList, Search, Phone, Mail, MapPin,
   ChevronDown, ChevronRight, X, CheckCircle2, Clock,
   AlertCircle, CalendarDays, Users, Package, IndianRupee,
-  Plus, Loader2, MessageSquare,
+  Plus, Loader2, MessageSquare, CreditCard, FileText,
 } from "lucide-react";
 import {
   useListCustomers,
   useCreateCustomer,
   useGetOrdersKanban,
   useListOrders,
+  useListInvoices,
+  useRecordPayment,
   getListCustomersQueryKey,
+  getListInvoicesQueryKey,
 } from "@workspace/api-client-react";
-import { Customer, Order } from "@workspace/api-client-react";
+import { Customer, Order, Invoice } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -260,6 +263,112 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
   );
 }
 
+// ── Payment Row ──────────────────────────────────────────────────────────────
+const PAYMENT_MODES = [
+  { value: "cash", label: "Cash" },
+  { value: "upi", label: "UPI" },
+  { value: "card", label: "Card" },
+  { value: "bank_transfer", label: "Bank Transfer" },
+];
+
+function PaymentRow({ invoice }: { invoice: Invoice }) {
+  const qc = useQueryClient();
+  const { mutate: recordPayment, isPending } = useRecordPayment();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ amount: String(invoice.dueAmount), mode: "cash", ref: "" });
+  const [err, setErr] = useState("");
+
+  const handlePay = () => {
+    const amt = parseFloat(form.amount);
+    if (!amt || amt <= 0) { setErr("Enter a valid amount"); return; }
+    if (amt > invoice.dueAmount) { setErr(`Max due is ₹${invoice.dueAmount.toLocaleString("en-IN")}`); return; }
+    setErr("");
+    recordPayment(
+      { id: invoice.id, data: { amount: amt, paymentMode: form.mode, reference: form.ref || undefined } },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+          setOpen(false);
+          setForm({ amount: String(invoice.dueAmount), mode: "cash", ref: "" });
+        },
+        onError: () => setErr("Payment failed. Try again."),
+      }
+    );
+  };
+
+  return (
+    <div className="border-b border-gray-50 last:border-0">
+      <div className="flex items-center justify-between py-2.5 gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Avatar name={invoice.customerName} size={28} />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#1C2B4A] truncate">{invoice.customerName}</p>
+            <p className="text-[10px] text-gray-400 font-mono">{invoice.invoiceNumber}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="text-right">
+            <p className="text-[12px] font-black text-red-500">₹{invoice.dueAmount.toLocaleString("en-IN")}</p>
+            <p className="text-[9px] text-gray-400">{invoice.status}</p>
+          </div>
+          <button
+            onClick={() => { setOpen(p => !p); setErr(""); }}
+            className="px-2.5 py-1 bg-green-50 text-green-700 rounded-lg text-[11px] font-semibold hover:bg-green-100 transition-colors"
+          >
+            Collect
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="bg-[#F8F6F3] rounded-xl p-3 mb-2.5 space-y-2">
+          <div className="flex gap-2">
+            <div className="flex-1 space-y-1">
+              <p className="text-[10px] font-semibold text-gray-500 uppercase">Amount (₹)</p>
+              <input
+                type="number"
+                value={form.amount}
+                onChange={e => setForm(p => ({ ...p, amount: e.target.value }))}
+                className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-[12px] font-bold text-[#1C2B4A] focus:outline-none focus:border-[#C8963E]"
+              />
+            </div>
+            <div className="flex-1 space-y-1">
+              <p className="text-[10px] font-semibold text-gray-500 uppercase">Mode</p>
+              <select
+                value={form.mode}
+                onChange={e => setForm(p => ({ ...p, mode: e.target.value }))}
+                className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-[12px] text-[#1C2B4A] focus:outline-none focus:border-[#C8963E]"
+              >
+                {PAYMENT_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
+          </div>
+          {(form.mode === "upi" || form.mode === "card" || form.mode === "bank_transfer") && (
+            <input
+              type="text"
+              placeholder={form.mode === "upi" ? "UPI ref / TxID" : form.mode === "card" ? "Last 4 digits" : "Transfer ref"}
+              value={form.ref}
+              onChange={e => setForm(p => ({ ...p, ref: e.target.value }))}
+              className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-[12px] text-[#1C2B4A] focus:outline-none focus:border-[#C8963E]"
+            />
+          )}
+          {err && <p className="text-[10px] text-red-500">{err}</p>}
+          <div className="flex gap-2 pt-0.5">
+            <button onClick={() => setOpen(false)} className="flex-1 py-1.5 text-[11px] font-semibold text-gray-500 hover:text-gray-700">Cancel</button>
+            <button
+              onClick={handlePay}
+              disabled={isPending}
+              className="flex-1 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-[11px] font-bold transition-colors disabled:opacity-60"
+            >
+              {isPending ? "Saving…" : "Confirm"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Main Page ────────────────────────────────────────────────────────────────
 export default function ReceptionistPage() {
   const [, navigate] = useLocation();
@@ -271,6 +380,7 @@ export default function ReceptionistPage() {
 
   const { data: customers } = useListCustomers({ limit: 500 } as Parameters<typeof useListCustomers>[0]);
   const { data: kanban } = useGetOrdersKanban();
+  const { data: invoicesData } = useListInvoices({ limit: 200 } as Parameters<typeof useListInvoices>[0]);
 
   const allOrders = useMemo(() => (kanban?.columns ?? []).flatMap(c => c.orders), [kanban]);
 
@@ -287,6 +397,14 @@ export default function ReceptionistPage() {
     o.status !== "delivered" && o.status !== "cancelled" &&
     (o.totalAmount ?? 0) > 0 && (o.advanceAmount ?? 0) === 0
   );
+
+  // Outstanding invoices (partial or overdue, due amount > 0)
+  const outstandingInvoices = useMemo(() => {
+    const list = invoicesData?.data ?? [];
+    return list
+      .filter((inv: Invoice) => inv.dueAmount > 0 && (inv.status === "partial" || inv.status === "overdue" || inv.status === "sent"))
+      .sort((a: Invoice, b: Invoice) => b.dueAmount - a.dueAmount);
+  }, [invoicesData]);
 
   // Customer search
   const filteredCustomers = useMemo(() => {
@@ -363,13 +481,13 @@ export default function ReceptionistPage() {
               <p className="text-[11px] text-gray-400 mt-0.5">Advance pending</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-100 p-4">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-              <Users size={17} className="text-blue-500" />
+          <div className="flex items-center gap-3 bg-white rounded-xl border border-red-100 p-4">
+            <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+              <CreditCard size={17} className="text-red-500" />
             </div>
             <div>
-              <p className="text-[20px] font-black text-blue-500 leading-none">{customers?.total ?? 0}</p>
-              <p className="text-[11px] text-gray-400 mt-0.5">Total customers</p>
+              <p className="text-[20px] font-black text-red-500 leading-none">{outstandingInvoices.length}</p>
+              <p className="text-[11px] text-gray-400 mt-0.5">Bills outstanding</p>
             </div>
           </div>
         </div>
@@ -542,6 +660,39 @@ export default function ReceptionistPage() {
               )}
             </div>
 
+            {/* Payments Due */}
+            <div className="bg-white rounded-xl border border-red-100 p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <CreditCard size={14} className="text-red-500" />
+                <h3 className="text-[12px] font-black text-[#1C2B4A] uppercase tracking-wider">Payments Due</h3>
+                {outstandingInvoices.length > 0 && (
+                  <span className="ml-auto bg-red-50 text-red-500 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    {outstandingInvoices.length}
+                  </span>
+                )}
+              </div>
+              {outstandingInvoices.length === 0 ? (
+                <div className="text-center py-4">
+                  <CheckCircle2 size={22} className="text-green-400 mx-auto mb-1.5" />
+                  <p className="text-[11px] text-gray-400">All invoices settled</p>
+                </div>
+              ) : (
+                <div>
+                  {outstandingInvoices.slice(0, 6).map((inv: Invoice) => (
+                    <PaymentRow key={inv.id} invoice={inv} />
+                  ))}
+                  {outstandingInvoices.length > 6 && (
+                    <button
+                      onClick={() => navigate("/invoices")}
+                      className="w-full text-center text-[11px] text-gray-400 hover:text-[#1C2B4A] pt-2 transition-colors"
+                    >
+                      +{outstandingInvoices.length - 6} more · View all
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Quick actions */}
             <div className="bg-white rounded-xl border border-gray-100 p-4">
               <h3 className="text-[12px] font-black text-[#1C2B4A] uppercase tracking-wider mb-3">Quick Actions</h3>
@@ -557,6 +708,12 @@ export default function ReceptionistPage() {
                   className="flex items-center gap-2.5 px-3 py-2.5 bg-[#C8963E]/10 text-[#C8963E] rounded-xl text-[12px] font-semibold hover:bg-[#C8963E]/20 transition-colors text-left"
                 >
                   <ClipboardList size={14} /> Create New Order
+                </button>
+                <button
+                  onClick={() => navigate("/invoices")}
+                  className="flex items-center gap-2.5 px-3 py-2.5 bg-red-50 text-red-600 rounded-xl text-[12px] font-semibold hover:bg-red-100 transition-colors text-left"
+                >
+                  <FileText size={14} /> Billing &amp; Invoices
                 </button>
                 <button
                   onClick={() => navigate("/measurements")}
