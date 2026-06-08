@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight, BookOpen, Shirt, Upload, Trash2, ImageIcon, Loader2 } from "lucide-react";
+import { Plus, Search, User2, Phone, Mail, Ruler, ChevronRight, BookOpen, Shirt, Upload, Trash2, ImageIcon, Loader2, X } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -171,12 +171,46 @@ function MeasurementGuidePanel({
   fields,
   garmentType,
   onStyleSelect,
+  customerId,
 }: {
   fields: string[];
   garmentType: string;
   onStyleSelect: (name: string) => void;
+  customerId: number;
 }) {
+  const qc = useQueryClient();
   const [activeStyle, setActiveStyle] = useState<string | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const quickUploadRef = useRef<HTMLInputElement>(null);
+
+  const { data: designs } = useListCustomerDesigns(customerId);
+  const { mutate: saveDesign } = useCreateCustomerDesign();
+  const { uploadFile } = useUpload({
+    onSuccess: ({ objectPath, metadata }) => {
+      const title = metadata.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+      saveDesign(
+        { customerId, data: { objectPath, title, tag: "Reference" } },
+        {
+          onSuccess: () => {
+            qc.invalidateQueries({ queryKey: getListCustomerDesignsQueryKey(customerId) });
+            setUploading(false);
+          },
+          onError: () => setUploading(false),
+        }
+      );
+    },
+    onError: () => setUploading(false),
+  });
+
+  const handleQuickUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploading(true);
+    await uploadFile(file);
+  }, [uploadFile]);
+
   const sizeRef = SIZE_REFS[garmentType];
   const styles = GARMENT_DESIGN_STYLES[garmentType] ?? [];
 
@@ -187,6 +221,82 @@ function MeasurementGuidePanel({
 
   return (
     <div className="space-y-5 border-l border-border pl-5 overflow-y-auto max-h-[520px] pr-1">
+      {/* Lightbox — fixed so it covers the full viewport regardless of scroll */}
+      {lightboxSrc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+          onClick={() => setLightboxSrc(null)}
+        >
+          <div className="relative max-w-2xl max-h-[85vh] p-2">
+            <img src={lightboxSrc} className="max-w-full max-h-full rounded-xl object-contain shadow-2xl" />
+            <button
+              className="absolute top-3 right-3 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/80"
+              onClick={(e) => { e.stopPropagation(); setLightboxSrc(null); }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Customer References ── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <ImageIcon size={12} className="text-accent" />
+            <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
+              Customer References
+            </h3>
+          </div>
+          <button
+            onClick={() => quickUploadRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-1 text-[10px] text-accent hover:text-accent/80 disabled:opacity-50 font-medium"
+          >
+            {uploading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
+            {uploading ? "Saving…" : "Add"}
+          </button>
+        </div>
+        <input ref={quickUploadRef} type="file" accept="image/*" className="hidden" onChange={handleQuickUpload} />
+
+        {!designs || designs.length === 0 ? (
+          <button
+            onClick={() => quickUploadRef.current?.click()}
+            disabled={uploading}
+            className="w-full flex flex-col items-center justify-center gap-1.5 py-4 rounded-lg border-2 border-dashed border-border/60 text-muted-foreground hover:border-accent/40 hover:text-accent transition-colors"
+          >
+            <Upload size={16} className="opacity-50" />
+            <span className="text-[10px]">Upload a reference image</span>
+          </button>
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5">
+            {designs.slice(0, 6).map(d => (
+              <button
+                key={d.id}
+                onClick={() => setLightboxSrc(`/api/storage/objects/${d.objectPath}`)}
+                className="relative group rounded-lg overflow-hidden border border-border/60 bg-muted aspect-square hover:border-accent/50 transition-colors"
+              >
+                <img
+                  src={`/api/storage/objects/${d.objectPath}`}
+                  alt={d.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                  loading="lazy"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <p className="text-[9px] text-white truncate leading-tight">{d.title}</p>
+                </div>
+              </button>
+            ))}
+            {designs.length > 6 && (
+              <div className="rounded-lg border border-border/60 bg-muted aspect-square flex items-center justify-center">
+                <span className="text-[10px] text-muted-foreground">+{designs.length - 6} more</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-border" />
 
       {/* ── Design styles ── */}
       {styles.length > 0 && (
@@ -648,6 +758,7 @@ function CustomerDetail({ id }: { id: number }) {
               fields={fields}
               garmentType={garmentType}
               onStyleSelect={handleStyleSelect}
+              customerId={id}
             />
           </div>
 
