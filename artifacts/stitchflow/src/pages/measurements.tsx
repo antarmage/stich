@@ -223,7 +223,7 @@ export default function MeasurementsPage() {
                           </div>
                         </div>
                         <button
-                          onClick={() => navigate(`/customers/${first.customerId}/measure`)}
+                          onClick={() => navigate(`/customers/${first.customerId}/measure?garment=${encodeURIComponent(first.garmentType)}`)}
                           className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1C2B4A] text-white rounded-lg text-[12px] font-semibold hover:bg-[#243659] transition-colors"
                         >
                           <Ruler size={12} /> Record Measurements
@@ -255,6 +255,12 @@ export default function MeasurementsPage() {
                                 <span className="text-[11px] text-gray-400 hidden sm:block">{order.assignedStaffName}</span>
                               )}
                               <StatusBadge status={order.status} />
+                              <button
+                                onClick={() => navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`)}
+                                className="flex items-center gap-1 px-2.5 py-1 bg-[#1C2B4A]/5 text-[#1C2B4A] rounded-lg text-[11px] font-semibold hover:bg-[#1C2B4A]/10 transition-colors border border-[#1C2B4A]/10"
+                              >
+                                <Ruler size={10} /> Record
+                              </button>
                             </div>
                           </div>
                         ))}

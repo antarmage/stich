@@ -478,7 +478,9 @@ function MeasurementStep({ draft, setDraft, onNext, onBack }: {
 }) {
   const { data: existingList } = useListMeasurements(draft.customerId ?? 0);
 
-  const existing = existingList?.[0];
+  // Prefer measurements recorded for the same garment type being ordered
+  const existing = existingList?.find(m => m.garmentType === draft.garmentType) ?? existingList?.[0];
+  const existingMatchesGarment = existing?.garmentType === draft.garmentType;
   const existingDate = existing ? format(new Date(existing.createdAt),"d MMM yyyy") : null;
 
   const useExisting = () => {
@@ -521,7 +523,11 @@ function MeasurementStep({ draft, setDraft, onNext, onBack }: {
                 <p className="text-[13px] font-bold text-[#1C2B4A]">Use Existing Measurements</p>
               </div>
               {existingDate
-                ? <p className="text-[11px] text-gray-400 ml-5">Last taken on {existingDate}</p>
+                ? <p className="text-[11px] text-gray-400 ml-5">
+                    {existingMatchesGarment
+                      ? <>{existing!.garmentType} · {existingDate}</>
+                      : <>Other garment · {existingDate}</>}
+                  </p>
                 : <p className="text-[11px] text-gray-400 ml-5">No measurements on file</p>}
             </button>
             <button
