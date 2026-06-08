@@ -61,10 +61,14 @@ export default function CustomerDetailScreen() {
   const customerOrders = ordersData?.data?.filter((o) => o.customerId === customerId) ?? [];
   const latestMeasurement = measurements?.[0] ?? null;
 
+  const getMeasForGarment = (gt: string) =>
+    measurements?.find((m) => m.garmentType === gt) ?? null;
+
   const [measModal, setMeasModal] = useState(false);
   const [garmentType, setGarmentType] = useState("Salwar Kameez");
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measNotes, setMeasNotes] = useState("");
+  const [pendingPrefillGarment, setPendingPrefillGarment] = useState<string | null>(null);
 
   const autoOpenHandled = useRef(false);
 
@@ -77,33 +81,41 @@ export default function CustomerDetailScreen() {
     });
   }, [navigation, customer, colors]);
 
+  const prefillFromMeasurement = (gt: string) => {
+    const match = getMeasForGarment(gt);
+    if (match) {
+      const prefilled: Record<string, string> = {};
+      MEASUREMENT_FIELDS.forEach(({ key }) => {
+        const val = match.values[key];
+        if (val != null) prefilled[key] = String(val);
+      });
+      setMeasValues(prefilled);
+    } else {
+      setMeasValues({});
+    }
+  };
+
   useEffect(() => {
     if (openMeasurement === "true" && !autoOpenHandled.current) {
       autoOpenHandled.current = true;
       const preselected = garmentTypeParam ?? "Salwar Kameez";
       setGarmentType(preselected);
-      if (latestMeasurement) {
-        const prefilled: Record<string, string> = {};
-        MEASUREMENT_FIELDS.forEach(({ key }) => {
-          const val = latestMeasurement.values[key];
-          if (val != null) prefilled[key] = String(val);
-        });
-        setMeasValues(prefilled);
-      }
       setMeasModal(true);
+      setPendingPrefillGarment(preselected);
     }
-  }, [openMeasurement, garmentTypeParam, latestMeasurement]);
+  }, [openMeasurement, garmentTypeParam]);
+
+  useEffect(() => {
+    if (pendingPrefillGarment !== null && measurements !== undefined) {
+      prefillFromMeasurement(pendingPrefillGarment);
+      setPendingPrefillGarment(null);
+    }
+  }, [pendingPrefillGarment, measurements]);
 
   const openMeasModal = () => {
-    if (latestMeasurement) {
-      setGarmentType(latestMeasurement.garmentType);
-      const prefilled: Record<string, string> = {};
-      MEASUREMENT_FIELDS.forEach(({ key }) => {
-        const val = latestMeasurement.values[key];
-        if (val != null) prefilled[key] = String(val);
-      });
-      setMeasValues(prefilled);
-    }
+    const defaultGarment = latestMeasurement?.garmentType ?? "Salwar Kameez";
+    setGarmentType(defaultGarment);
+    prefillFromMeasurement(defaultGarment);
     setMeasModal(true);
   };
 
@@ -336,7 +348,7 @@ export default function CustomerDetailScreen() {
                 {GARMENT_TYPES.map((gt) => (
                   <Pressable
                     key={gt}
-                    onPress={() => setGarmentType(gt)}
+                    onPress={() => { setGarmentType(gt); prefillFromMeasurement(gt); }}
                     style={[
                       styles.garmentChip,
                       {
