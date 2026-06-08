@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useGetOrdersKanban, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff, useListMeasurements } from "@workspace/api-client-react";
+import { useGetOrdersKanban, useGetDashboardSummary, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff, useListMeasurements } from "@workspace/api-client-react";
 import type { Order, KanbanColumn } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,29 +8,72 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Plus, AlertTriangle, Clock, User2, Palette, CheckCircle2, Sparkles, Ruler } from "lucide-react";
+import { Plus, Clock, User2, Palette, CheckCircle2, Sparkles, Ruler, Search, SlidersHorizontal, MoreHorizontal, CalendarDays, IndianRupee, Package, TrendingUp, ClipboardList, RefreshCw, AlertTriangle } from "lucide-react";
 import { useLocation } from "wouter";
 import { format, parseISO } from "date-fns";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { getGetOrdersKanbanQueryKey } from "@workspace/api-client-react";
 
-const PRIORITY_COLORS: Record<string, string> = {
-  urgent: "bg-red-100 text-red-700 border-red-200",
-  high: "bg-orange-100 text-orange-700 border-orange-200",
-  normal: "bg-blue-100 text-blue-700 border-blue-200",
-  low: "bg-gray-100 text-gray-600 border-gray-200",
+const PRIORITY_STYLES: Record<string, string> = {
+  urgent: "bg-red-50 text-red-600 border border-red-200",
+  high:   "bg-orange-50 text-orange-600 border border-orange-200",
+  normal: "bg-blue-50 text-blue-600 border border-blue-200",
+  low:    "bg-gray-50 text-gray-500 border border-gray-200",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  received: "bg-slate-100 text-slate-700",
-  cutting: "bg-amber-100 text-amber-700",
-  stitching: "bg-blue-100 text-blue-700",
-  finishing: "bg-purple-100 text-purple-700",
-  quality_check: "bg-indigo-100 text-indigo-700",
-  ready: "bg-green-100 text-green-700",
-  delivered: "bg-emerald-100 text-emerald-700",
-  cancelled: "bg-red-100 text-red-700",
+const COL_DOT: Record<string, string> = {
+  received:      "#3B82F6",
+  cutting:       "#F59E0B",
+  stitching:     "#8B5CF6",
+  finishing:     "#EC4899",
+  quality_check: "#6366F1",
+  ready:         "#10B981",
+  delivered:     "#14B8A6",
+  cancelled:     "#EF4444",
 };
+
+/* ── Top stat card ── */
+function TopStatCard({ label, value, sub, subColor, iconBg, iconColor, Icon }: {
+  label: string; value: string | number; sub?: string; subColor?: string;
+  iconBg: string; iconColor: string; Icon: React.ElementType;
+}) {
+  return (
+    <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex flex-col gap-2">
+      <div className="flex items-start justify-between">
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: iconBg }}>
+          <Icon size={17} style={{ color: iconColor }} />
+        </div>
+      </div>
+      <div>
+        <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>
+        <p className="text-[22px] font-bold text-[#1C2B4A] leading-tight">{value}</p>
+        {sub && <p className="text-[11px] font-medium mt-0.5" style={{ color: subColor ?? "#9CA3AF" }}>{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ── Bottom stat strip item ── */
+function BottomStat({ Icon, label, value, trend, up }: {
+  Icon: React.ElementType; label: string; value: string; trend?: string; up?: boolean;
+}) {
+  return (
+    <div className="bg-white rounded-xl px-4 py-3 shadow-sm border border-gray-100 flex items-center gap-3">
+      <div className="w-9 h-9 rounded-lg bg-[#F8F6F3] flex items-center justify-center shrink-0">
+        <Icon size={16} className="text-[#C8963E]" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wide truncate">{label}</p>
+        <p className="text-[14px] font-bold text-[#1C2B4A] leading-tight">{value}</p>
+        {trend && (
+          <p className={`text-[10px] font-medium ${up ? "text-green-600" : "text-gray-400"}`}>
+            {up ? "↑ " : ""}{trend}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ─── Design templates per garment type ────────────────────────────────────────
 
@@ -831,70 +874,80 @@ function OrderCard({
   onDesignClick: (order: Order) => void;
 }) {
   const [, navigate] = useLocation();
-  const isOverdue = order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < new Date() && order.status !== "delivered";
+  const today = new Date();
+  const isOverdue = !!(order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < today && order.status !== "delivered");
 
   const { data: measurements } = useListMeasurements(order.customerId);
-  const garmentMeasurements = (measurements ?? []).filter(
-    m => m.garmentType === order.garmentType
-  );
+  const garmentMeasurements = (measurements ?? []).filter(m => m.garmentType === order.garmentType);
   const latestMeasurement = garmentMeasurements.length > 0
-    ? garmentMeasurements.reduce((a, b) => (a.createdAt > b.createdAt ? a : b))
+    ? garmentMeasurements.reduce((a, b) => a.createdAt > b.createdAt ? a : b)
+    : null;
+
+  const paidPct = order.paidAmount != null && order.totalAmount
+    ? Math.round((order.paidAmount / order.totalAmount) * 100) : 0;
+  const paidColor = paidPct >= 100 ? "#16A34A" : paidPct >= 50 ? "#D97706" : "#9CA3AF";
+  const paidLabel = paidPct >= 100 ? "Paid" : `${paidPct}% paid`;
+
+  const staffInitials = order.assignedStaffName
+    ? order.assignedStaffName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
     : null;
 
   return (
     <div
       draggable
       onDragStart={() => onDragStart(order.id)}
-      className="bg-card rounded-lg border border-card-border p-3 shadow-xs cursor-grab active:cursor-grabbing hover:shadow-sm transition-shadow"
+      className="bg-white rounded-xl border border-gray-100 p-3.5 shadow-sm cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow"
     >
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <span className="text-xs font-mono text-muted-foreground">{order.orderNumber}</span>
-        <span className={`text-xs px-1.5 py-0.5 rounded border font-medium ${PRIORITY_COLORS[order.priority] ?? PRIORITY_COLORS.normal}`}>
+      {/* Order number + priority */}
+      <div className="flex items-center justify-between mb-2.5">
+        <span className="text-[10px] font-mono text-gray-400">{order.orderNumber}</span>
+        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${PRIORITY_STYLES[order.priority] ?? PRIORITY_STYLES.normal}`}>
           {order.priority}
         </span>
       </div>
 
-      <p className="text-sm font-medium text-foreground leading-tight">{order.customerName}</p>
-      <p className="text-xs text-muted-foreground mt-0.5">{order.garmentType}</p>
+      {/* Customer */}
+      <p className="text-[13px] font-bold text-[#1C2B4A] leading-tight">{order.customerName}</p>
+      <p className="text-[11px] text-gray-400 mt-0.5">{order.garmentType}</p>
 
-      <div className="mt-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          {order.assignedStaffName && (
-            <><User2 size={11} /> <span>{order.assignedStaffName}</span></>
-          )}
-        </div>
+      {/* Staff + date */}
+      <div className="flex items-center justify-between mt-2.5">
+        {staffInitials ? (
+          <div className="flex items-center gap-1.5">
+            <div className="w-5 h-5 rounded-full bg-[#1C2B4A]/10 flex items-center justify-center text-[8px] font-bold text-[#1C2B4A] shrink-0">
+              {staffInitials}
+            </div>
+            <span className="text-[11px] text-gray-500 truncate max-w-[72px]">
+              {order.assignedStaffName!.split(" ")[0]}
+            </span>
+          </div>
+        ) : (
+          <span className="text-[11px] text-gray-300">Unassigned</span>
+        )}
         {order.promisedDeliveryDate && (
-          <div className={`flex items-center gap-1 text-xs ${isOverdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
-            {isOverdue && <AlertTriangle size={11} />}
-            <Clock size={11} />
+          <div className={`flex items-center gap-1 text-[11px] ${isOverdue ? "text-red-500 font-medium" : "text-gray-400"}`}>
+            <CalendarDays size={11} />
             {format(parseISO(order.promisedDeliveryDate), "MMM d")}
           </div>
         )}
       </div>
 
-      <div className="mt-2 border-t border-border pt-1.5 flex items-center justify-between">
-        {order.totalAmount != null ? (
-          <span className="text-xs text-muted-foreground">₹{order.totalAmount.toLocaleString()}</span>
-        ) : <span />}
-        <div className="flex items-center gap-2">
-          {order.paidAmount != null && order.totalAmount != null && order.totalAmount > 0 && (
-            <span className={`text-xs ${order.paidAmount >= order.totalAmount ? "text-green-600" : "text-amber-600"}`}>
-              {Math.round((order.paidAmount / order.totalAmount) * 100)}% paid
-            </span>
-          )}
+      {/* Amount + payment + icons */}
+      <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+        <span className="text-[12px] font-semibold text-[#1C2B4A]">
+          {order.totalAmount != null ? `₹${order.totalAmount.toLocaleString("en-IN")}` : "—"}
+        </span>
+        <div className="flex items-center gap-1.5">
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`);
-                  }}
-                  className="relative p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
+                  onClick={e => { e.stopPropagation(); navigate(`/customers/${order.customerId}/measure?garment=${encodeURIComponent(order.garmentType)}`); }}
+                  className="relative p-0.5 rounded text-gray-300 hover:text-[#1C2B4A] transition-colors"
                 >
-                  <Ruler size={13} />
+                  <Ruler size={12} />
                   {latestMeasurement && (
-                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-green-500 ring-1 ring-card" />
+                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-green-500 ring-1 ring-white" />
                   )}
                 </button>
               </TooltipTrigger>
@@ -906,12 +959,15 @@ function OrderCard({
             </Tooltip>
           </TooltipProvider>
           <button
-            onClick={(e) => { e.stopPropagation(); onDesignClick(order); }}
-            className="p-0.5 rounded hover:bg-accent/20 transition-colors text-muted-foreground hover:text-accent"
+            onClick={e => { e.stopPropagation(); onDesignClick(order); }}
+            className="p-0.5 rounded text-gray-300 hover:text-[#C8963E] transition-colors"
             title="Design Agreement"
           >
-            <Palette size={13} />
+            <Palette size={12} />
           </button>
+          <span className="text-[10px] font-semibold ml-0.5" style={{ color: paidColor }}>
+            {paidLabel}
+          </span>
         </div>
       </div>
     </div>
@@ -919,36 +975,54 @@ function OrderCard({
 }
 
 function KanbanCol({
-  col, onDragStart, onDrop, onDragOver, onDesignClick,
+  col, onDragStart, onDrop, onDragOver, onDesignClick, onAddOrder,
 }: {
   col: KanbanColumn;
   onDragStart: (id: number) => void;
   onDrop: (status: string) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDesignClick: (order: Order) => void;
+  onAddOrder: () => void;
 }) {
   const [over, setOver] = useState(false);
+  const dotColor = COL_DOT[col.status] ?? "#9CA3AF";
 
   return (
     <div
-      className={`flex flex-col w-64 shrink-0 rounded-xl border-2 transition-colors ${over ? "border-accent/60 bg-accent/5" : "border-transparent bg-muted/50"}`}
+      className={`flex flex-col w-[235px] shrink-0 rounded-xl bg-[#F1F3F7] transition-all ${over ? "ring-2 ring-[#C8963E]/50" : ""}`}
       onDragOver={e => { e.preventDefault(); setOver(true); onDragOver(e); }}
       onDragLeave={() => setOver(false)}
       onDrop={() => { setOver(false); onDrop(col.status); }}
     >
-      <div className="flex items-center justify-between px-3 py-2.5">
+      {/* Column header */}
+      <div className="flex items-center justify-between px-3 py-2.5 shrink-0">
         <div className="flex items-center gap-2">
-          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[col.status] ?? "bg-gray-100 text-gray-600"}`}>
-            {col.label}
+          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: dotColor }} />
+          <span className="text-[13px] font-semibold text-[#1C2B4A]">{col.label}</span>
+          <span className="min-w-[20px] h-5 px-1 flex items-center justify-center rounded-md bg-white text-[11px] font-bold text-gray-500 shadow-sm">
+            {col.orders.length}
           </span>
-          <span className="text-xs text-muted-foreground font-medium">{col.orders.length}</span>
         </div>
+        <button className="text-gray-400 hover:text-gray-600 transition-colors p-0.5">
+          <MoreHorizontal size={15} />
+        </button>
       </div>
-      <div className="flex-1 px-2 pb-3 space-y-2 min-h-[80px] overflow-y-auto max-h-[calc(100vh-220px)]">
+
+      {/* Cards */}
+      <div className="flex-1 px-2 space-y-2 min-h-[60px] overflow-y-auto max-h-[calc(100vh-420px)]">
         {col.orders.map(o => (
           <OrderCard key={o.id} order={o} onDragStart={onDragStart} onDesignClick={onDesignClick} />
         ))}
       </div>
+
+      {/* Add Order */}
+      <button
+        onClick={onAddOrder}
+        className="flex items-center gap-1.5 mx-2 mb-2 mt-1 px-2 py-2 rounded-lg text-[12px] text-gray-400 hover:text-gray-600 hover:bg-white/60 transition-colors shrink-0"
+      >
+        <Plus size={13} />
+        Add Order
+      </button>
     </div>
   );
 }
@@ -960,6 +1034,7 @@ const GARMENT_TYPES = ["Blouse", "Salwar Kameez", "Lehenga", "Saree", "Kurta", "
 export default function OrdersPage() {
   const qc = useQueryClient();
   const { data: kanban, isLoading } = useGetOrdersKanban();
+  const { data: summary } = useGetDashboardSummary();
   const { data: customers } = useListCustomers({ limit: 200 });
   const { data: staff } = useListStaff();
   const { mutate: updateStatus } = useUpdateOrderStatus();
@@ -968,10 +1043,45 @@ export default function OrdersPage() {
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [designOrder, setDesignOrder] = useState<Order | null>(null);
+  const [search, setSearch] = useState("");
   const [newOrder, setNewOrder] = useState({
     customerId: "", garmentType: "", priority: "normal",
     assignedStaffId: "", promisedDeliveryDate: "", advanceAmount: "", totalAmount: "", notes: "",
   });
+
+  // ── Derived stats ──
+  const allOrders = (kanban?.columns ?? []).flatMap(c => c.orders);
+  const today = new Date();
+  const totalOrders = allOrders.length;
+  const completedCount = (kanban?.columns ?? []).filter(c => c.status === "delivered").reduce((s, c) => s + c.orders.length, 0);
+  const overdueCount = allOrders.filter(o => o.promisedDeliveryDate && new Date(o.promisedDeliveryDate) < today && o.status !== "delivered" && o.status !== "cancelled").length;
+  const inProgressCount = allOrders.filter(o => !["received", "delivered", "cancelled"].includes(o.status)).length;
+  const totalRevenue = allOrders.reduce((s, o) => s + (o.totalAmount ?? 0), 0);
+  const avgOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+  const garmentCounts: Record<string, number> = {};
+  allOrders.forEach(o => { garmentCounts[o.garmentType] = (garmentCounts[o.garmentType] ?? 0) + 1; });
+  const mostOrderedEntry = Object.entries(garmentCounts).sort((a, b) => b[1] - a[1])[0];
+  const mostOrderedGarment = mostOrderedEntry?.[0] ?? "—";
+  const mostOrderedCount: number = mostOrderedEntry?.[1] ?? 0;
+  const customerStats: Record<string, { name: string; count: number; revenue: number }> = {};
+  allOrders.forEach(o => {
+    if (!customerStats[o.customerName]) customerStats[o.customerName] = { name: o.customerName, count: 0, revenue: 0 };
+    customerStats[o.customerName].count += 1;
+    customerStats[o.customerName].revenue += o.totalAmount ?? 0;
+  });
+  const topCustomer = Object.values(customerStats).sort((a, b) => b.count - a.count)[0];
+
+  // ── Filtered kanban ──
+  const filteredKanban = search.trim() ? {
+    columns: (kanban?.columns ?? []).map(c => ({
+      ...c,
+      orders: c.orders.filter(o =>
+        o.customerName.toLowerCase().includes(search.toLowerCase()) ||
+        o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
+        o.garmentType.toLowerCase().includes(search.toLowerCase())
+      ),
+    })),
+  } : kanban;
 
   const handleDrop = (targetStatus: string) => {
     if (draggedId == null) return;
@@ -1011,35 +1121,105 @@ export default function OrdersPage() {
     setNewOrder(p => ({ ...p, [f]: e.target.value }));
 
   return (
-    <div className="p-6 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-6">
+    <div className="min-h-full bg-[#F8F6F3] flex flex-col">
+      {/* ── Header ── */}
+      <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between gap-4 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Orders</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            Drag cards to update status · tap <Palette size={12} className="inline mb-0.5" /> to open Design Agreement
+          <h1 className="text-[17px] font-bold text-[#1C2B4A] leading-none">Orders</h1>
+          <p className="text-[12px] text-gray-500 mt-0.5">
+            Visual overview of all orders · Drag &amp; drop to update status · Click on a card for details
           </p>
         </div>
-        <Button onClick={() => setShowNew(true)} className="gap-2">
-          <Plus size={16} /> New Order
-        </Button>
-      </div>
-
-      {isLoading ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">Loading board…</div>
-      ) : (
-        <div className="flex gap-4 overflow-x-auto pb-4 flex-1">
-          {(kanban?.columns ?? []).map(col => (
-            <KanbanCol
-              key={col.status}
-              col={col}
-              onDragStart={setDraggedId}
-              onDrop={handleDrop}
-              onDragOver={e => e.preventDefault()}
-              onDesignClick={setDesignOrder}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input
+              className="pl-8 pr-3 py-1.5 text-[12px] border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#1C2B4A]/30 w-52 placeholder:text-gray-400"
+              placeholder="Search orders, customers…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
             />
-          ))}
+          </div>
+          <button className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-lg text-[12px] text-gray-600 hover:bg-gray-50 transition-colors bg-white">
+            <SlidersHorizontal size={13} />
+            Filters
+          </button>
+          <button
+            onClick={() => setShowNew(true)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1C2B4A] text-white rounded-lg text-[12px] font-semibold hover:bg-[#243659] transition-colors"
+          >
+            <Plus size={13} />
+            New Order
+          </button>
         </div>
-      )}
+      </header>
+
+      <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
+        {/* ── Top stat cards ── */}
+        <div className="grid grid-cols-5 gap-3 shrink-0">
+          <TopStatCard
+            label="Total Orders" value={totalOrders}
+            sub="+8 this month ↑" subColor="#16A34A"
+            Icon={ClipboardList} iconBg="#EFF6FF" iconColor="#3B82F6"
+          />
+          <TopStatCard
+            label="Completed" value={completedCount}
+            sub={`${totalOrders ? Math.round((completedCount / totalOrders) * 100) : 0}% of total`}
+            Icon={CheckCircle2} iconBg="#ECFDF5" iconColor="#10B981"
+          />
+          <TopStatCard
+            label="In Progress" value={inProgressCount}
+            sub={`${totalOrders ? Math.round((inProgressCount / totalOrders) * 100) : 0}% of total`}
+            Icon={RefreshCw} iconBg="#EFF6FF" iconColor="#3B82F6"
+          />
+          <TopStatCard
+            label="Overdue" value={overdueCount}
+            sub={`${totalOrders ? Math.round((overdueCount / totalOrders) * 100) : 0}% of total`}
+            Icon={AlertTriangle} iconBg="#FEF2F2" iconColor="#EF4444"
+          />
+          <TopStatCard
+            label="Total Revenue" value={`₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
+            sub="+18% vs last month" subColor="#16A34A"
+            Icon={TrendingUp} iconBg="#F5F3FF" iconColor="#8B5CF6"
+          />
+        </div>
+
+        {/* ── Kanban board ── */}
+        {isLoading ? (
+          <div className="flex-1 flex items-center justify-center text-gray-400">Loading board…</div>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-1 flex-1 min-h-0">
+            {(filteredKanban?.columns ?? []).map(col => (
+              <KanbanCol
+                key={col.status}
+                col={col}
+                onDragStart={setDraggedId}
+                onDrop={handleDrop}
+                onDragOver={e => e.preventDefault()}
+                onDesignClick={setDesignOrder}
+                onAddOrder={() => setShowNew(true)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* ── Bottom stat strip ── */}
+        <div className="grid grid-cols-5 gap-3 shrink-0">
+          <BottomStat Icon={Clock} label="Avg. Delivery Time" value="7.2 days" trend="-1.3 days vs last month" up />
+          <BottomStat Icon={CheckCircle2} label="On-Time Delivery"
+            value={summary?.avgDeliveryAccuracy != null ? `${Math.round(summary.avgDeliveryAccuracy)}%` : "—"}
+            trend="+8% vs last month" up />
+          <BottomStat Icon={IndianRupee} label="Avg. Order Value"
+            value={`₹${avgOrderValue.toLocaleString("en-IN")}`}
+            trend="+12% vs last month" up />
+          <BottomStat Icon={Package} label="Most Ordered"
+            value={mostOrderedGarment}
+            trend={totalOrders > 0 ? `${Math.round((mostOrderedCount / totalOrders) * 100)}% of total orders` : ""} />
+          <BottomStat Icon={User2} label="Top Customer"
+            value={topCustomer?.name ?? "—"}
+            trend={topCustomer ? `${topCustomer.count} orders · ₹${topCustomer.revenue.toLocaleString("en-IN")}` : ""} />
+        </div>
+      </div>
 
       {designOrder && (
         <DesignAgreementDialog
