@@ -13,6 +13,7 @@ import CustomersPage from "@/pages/customers";
 import InvoicesPage from "@/pages/invoices";
 import StaffPage from "@/pages/staff";
 import InventoryPage from "@/pages/inventory";
+import MeasurementPage from "@/pages/measurement";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +34,13 @@ function AuthenticatedRoutes() {
         <Route path="/" component={DashboardPage} />
         <Route path="/orders" component={OrdersPage} />
         {/* Owner-only routes — redirect staff away */}
+        <Route path="/customers/:id/measure">
+          {(params: { id?: string }) =>
+            isOwner
+              ? <MeasurementPage id={parseInt(params?.id ?? "0")} />
+              : <Redirect to="/orders" />
+          }
+        </Route>
         <Route path="/customers">
           {isOwner ? <CustomersPage /> : <Redirect to="/orders" />}
         </Route>
