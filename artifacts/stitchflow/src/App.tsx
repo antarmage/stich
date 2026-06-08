@@ -40,6 +40,7 @@ function AuthenticatedRoutes() {
         <Switch>
           <Route path="/" component={() => <Redirect to="/receptionist" />} />
           <Route path="/receptionist" component={ReceptionistPage} />
+          <Route path="/orders" component={CreateOrderPage} />
           <Route path="/invoices" component={InvoicesPage} />
           <Route component={() => <Redirect to="/receptionist" />} />
         </Switch>

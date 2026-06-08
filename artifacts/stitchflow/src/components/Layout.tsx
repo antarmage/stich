@@ -38,6 +38,7 @@ const staffNav: NavEntry[] = [
 
 const receptionistNav: NavEntry[] = [
   { kind: "link", href: "/receptionist", icon: ConciergeBell, label: "Front Desk" },
+  { kind: "link", href: "/orders",       icon: ClipboardList, label: "New Order" },
   { kind: "link", href: "/invoices",     icon: Receipt,       label: "Billing" },
 ];
 
