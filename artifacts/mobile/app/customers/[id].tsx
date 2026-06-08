@@ -68,6 +68,7 @@ export default function CustomerDetailScreen() {
   const [garmentType, setGarmentType] = useState("Salwar Kameez");
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measNotes, setMeasNotes] = useState("");
+  const [prefillDate, setPrefillDate] = useState<string | null>(null);
   const [pendingPrefillGarment, setPendingPrefillGarment] = useState<string | null>(null);
 
   const autoOpenHandled = useRef(false);
@@ -90,8 +91,10 @@ export default function CustomerDetailScreen() {
         if (val != null) prefilled[key] = String(val);
       });
       setMeasValues(prefilled);
+      setPrefillDate(match.createdAt);
     } else {
       setMeasValues({});
+      setPrefillDate(null);
     }
   };
 
@@ -138,6 +141,7 @@ export default function CustomerDetailScreen() {
       setMeasModal(false);
       setMeasValues({});
       setMeasNotes("");
+      setPrefillDate(null);
     } catch {
       Alert.alert("Error", "Could not save measurements. Please try again.");
     }
@@ -324,7 +328,7 @@ export default function CustomerDetailScreen() {
       <Modal visible={measModal} animationType="slide" presentationStyle="formSheet">
         <View style={[styles.modalRoot, { backgroundColor: colors.background }]}>
           <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-            <Pressable onPress={() => setMeasModal(false)}>
+            <Pressable onPress={() => { setMeasModal(false); setPrefillDate(null); }}>
               <Text style={[styles.modalCancel, { color: colors.mutedForeground }]}>Cancel</Text>
             </Pressable>
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>Measurements</Text>
@@ -370,6 +374,21 @@ export default function CustomerDetailScreen() {
                 ))}
               </ScrollView>
             </View>
+
+            {/* Prefill date hint */}
+            {prefillDate != null && (
+              <View style={[styles.prefillBanner, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                <Feather name={"clock" as FeatherName} size={12} color={colors.mutedForeground} />
+                <Text style={[styles.prefillBannerText, { color: colors.mutedForeground }]}>
+                  {"Based on measurements from "}
+                  {new Date(prefillDate).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </Text>
+              </View>
+            )}
 
             {/* Measurement Values */}
             <View style={styles.measFormGrid}>
@@ -585,4 +604,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   measNotesInput: { height: 80, textAlignVertical: "top" },
+  prefillBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+  prefillBannerText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
 });
