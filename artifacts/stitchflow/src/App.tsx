@@ -16,6 +16,7 @@ import StaffPage from "@/pages/staff";
 import InventoryPage from "@/pages/inventory";
 import MeasurementPage from "@/pages/measurement";
 import MeasurementsPage from "@/pages/measurements";
+import TailorPage from "@/pages/tailor";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ function AuthenticatedRoutes() {
         <Route path="/orders" component={CreateOrderPage} />
         <Route path="/production" component={OrdersPage} />
         <Route path="/measurements" component={MeasurementsPage} />
+        <Route path="/tailor" component={TailorPage} />
         {/* Owner-only routes — redirect staff away */}
         <Route path="/customers/:id/measure">
           {(params: { id?: string }) =>
