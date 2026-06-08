@@ -37,98 +37,72 @@ function GarmentIconSvg({ type, active }: { type: string; active: boolean }) {
   );
 }
 
-// ─── Body annotation positions (body drawn in 0-140 x, 0-260 y space) ─────────
+// ─── Body annotation positions – calibrated for 768×940 photo, displayed 185×258 ─
 
 type AnnotPt = { bx: number; by: number; lx: number; ly: number; anchor: "end" | "start" };
 
+// SVG viewBox "0 0 340 262". Image at x=80 y=2 w=185 h=258 (preserveAspectRatio="none").
+// x-scale = 185/768 ≈ 0.241  |  y-scale = 258/940 ≈ 0.274  |  x-offset = 80
 const FIELD_ANN: Record<string, AnnotPt> = {
-  // Right-side labels (anchor="start", lx=196)
-  "Neck":             { bx: 70,  by: 38,  lx: 196, ly: 34,  anchor: "start" },
-  "Back Neck Depth":  { bx: 78,  by: 46,  lx: 196, ly: 44,  anchor: "start" },
-  "Neck Depth Back":  { bx: 78,  by: 46,  lx: 196, ly: 44,  anchor: "start" },
-  "Shoulder Width":   { bx: 108, by: 65,  lx: 196, ly: 63,  anchor: "start" },
-  "Chest":            { bx: 110, by: 86,  lx: 196, ly: 82,  anchor: "start" },
-  "Blouse Chest":     { bx: 110, by: 86,  lx: 196, ly: 82,  anchor: "start" },
-  "Back Width":       { bx: 106, by: 94,  lx: 196, ly: 92,  anchor: "start" },
-  "Waist":            { bx: 113, by: 118, lx: 196, ly: 115, anchor: "start" },
-  "Blouse Waist":     { bx: 113, by: 118, lx: 196, ly: 115, anchor: "start" },
-  "Waist to Hip":     { bx: 111, by: 132, lx: 196, ly: 129, anchor: "start" },
-  "Blouse Length":    { bx: 90,  by: 140, lx: 196, ly: 140, anchor: "start" },
-  "Hip":              { bx: 113, by: 150, lx: 196, ly: 151, anchor: "start" },
-  "Kameez Length":    { bx: 90,  by: 148, lx: 196, ly: 146, anchor: "start" },
-  "Kurta Length":     { bx: 90,  by: 155, lx: 196, ly: 155, anchor: "start" },
-  "Blazer Length":    { bx: 90,  by: 140, lx: 196, ly: 140, anchor: "start" },
-  "Shirt Length":     { bx: 90,  by: 143, lx: 196, ly: 143, anchor: "start" },
-  "Dress Length":     { bx: 90,  by: 165, lx: 196, ly: 163, anchor: "start" },
-  "Lehenga Length":   { bx: 70,  by: 200, lx: 196, ly: 198, anchor: "start" },
-  "Salwar Length":    { bx: 68,  by: 220, lx: 196, ly: 218, anchor: "start" },
-  "Rise":             { bx: 65,  by: 190, lx: 196, ly: 188, anchor: "start" },
-  "Thigh":            { bx: 60,  by: 202, lx: 196, ly: 200, anchor: "start" },
-  "Knee":             { bx: 58,  by: 217, lx: 196, ly: 215, anchor: "start" },
-  "Inseam":           { bx: 56,  by: 228, lx: 196, ly: 226, anchor: "start" },
-  "Calf":             { bx: 55,  by: 238, lx: 196, ly: 236, anchor: "start" },
-  "Bottom Width":     { bx: 54,  by: 248, lx: 196, ly: 246, anchor: "start" },
-  // Left-side labels (anchor="end", lx=-50)
-  "Front Neck Depth": { bx: 63,  by: 50,  lx: -50, ly: 46,  anchor: "end"   },
-  "Neck Depth Front": { bx: 63,  by: 50,  lx: -50, ly: 46,  anchor: "end"   },
-  "Armhole":          { bx: 26,  by: 90,  lx: -50, ly: 88,  anchor: "end"   },
-  "Sleeve Length":    { bx: 8,   by: 112, lx: -50, ly: 112, anchor: "end"   },
+  // ── Right-side labels (anchor="start", lx=268) ──────────────────────────────
+  "Neck":             { bx: 164, by: 37,  lx: 268, ly: 35,  anchor: "start" },
+  "Back Neck Depth":  { bx: 167, by: 44,  lx: 268, ly: 42,  anchor: "start" },
+  "Neck Depth Back":  { bx: 167, by: 44,  lx: 268, ly: 42,  anchor: "start" },
+  "Shoulder Width":   { bx: 200, by: 55,  lx: 268, ly: 53,  anchor: "start" },
+  "Chest":            { bx: 200, by: 74,  lx: 268, ly: 72,  anchor: "start" },
+  "Blouse Chest":     { bx: 200, by: 74,  lx: 268, ly: 72,  anchor: "start" },
+  "Back Width":       { bx: 197, by: 82,  lx: 268, ly: 80,  anchor: "start" },
+  "Waist":            { bx: 191, by: 115, lx: 268, ly: 113, anchor: "start" },
+  "Blouse Waist":     { bx: 191, by: 115, lx: 268, ly: 113, anchor: "start" },
+  "Waist to Hip":     { bx: 195, by: 125, lx: 268, ly: 123, anchor: "start" },
+  "Hip":              { bx: 199, by: 135, lx: 268, ly: 137, anchor: "start" },
+  "Blouse Length":    { bx: 174, by: 144, lx: 268, ly: 144, anchor: "start" },
+  "Kameez Length":    { bx: 174, by: 144, lx: 268, ly: 144, anchor: "start" },
+  "Kurta Length":     { bx: 174, by: 148, lx: 268, ly: 148, anchor: "start" },
+  "Blazer Length":    { bx: 174, by: 144, lx: 268, ly: 144, anchor: "start" },
+  "Shirt Length":     { bx: 174, by: 145, lx: 268, ly: 145, anchor: "start" },
+  "Dress Length":     { bx: 164, by: 198, lx: 268, ly: 196, anchor: "start" },
+  "Lehenga Length":   { bx: 164, by: 188, lx: 268, ly: 186, anchor: "start" },
+  "Salwar Length":    { bx: 164, by: 210, lx: 268, ly: 208, anchor: "start" },
+  "Rise":             { bx: 155, by: 137, lx: 268, ly: 135, anchor: "start" },
+  "Thigh":            { bx: 152, by: 155, lx: 268, ly: 153, anchor: "start" },
+  "Knee":             { bx: 150, by: 188, lx: 268, ly: 186, anchor: "start" },
+  "Inseam":           { bx: 148, by: 205, lx: 268, ly: 203, anchor: "start" },
+  "Calf":             { bx: 147, by: 214, lx: 268, ly: 212, anchor: "start" },
+  "Bottom Width":     { bx: 146, by: 228, lx: 268, ly: 226, anchor: "start" },
+  // ── Left-side labels (anchor="end", lx=78) ──────────────────────────────────
+  "Front Neck Depth": { bx: 160, by: 45,  lx: 78,  ly: 43,  anchor: "end"   },
+  "Neck Depth Front": { bx: 160, by: 45,  lx: 78,  ly: 43,  anchor: "end"   },
+  "Armhole":          { bx: 129, by: 69,  lx: 78,  ly: 67,  anchor: "end"   },
+  "Sleeve Length":    { bx: 115, by: 101, lx: 78,  ly: 101, anchor: "end"   },
 };
 
-// ─── Realistic body SVG ───────────────────────────────────────────────────────
-
-function BodyFigure() {
-  const skin = "#E8C9A4", skinD = "#C09870", cloth = "#DDD7CF";
-  return (
-    <g>
-      {/* Hair bun */}
-      <ellipse cx="70" cy="9" rx="13" ry="9" fill="#6B4526"/>
-      <ellipse cx="70" cy="14" rx="9" ry="6" fill="#7A5232"/>
-      <path d="M59,16 Q70,10 81,16" fill="none" stroke="#5A3820" strokeWidth="0.8"/>
-      {/* Head */}
-      <ellipse cx="70" cy="27" rx="15" ry="19" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Ears */}
-      <ellipse cx="55.5" cy="27" rx="2.5" ry="3.5" fill="#DEC09A" stroke={skinD} strokeWidth="0.6"/>
-      <ellipse cx="84.5" cy="27" rx="2.5" ry="3.5" fill="#DEC09A" stroke={skinD} strokeWidth="0.6"/>
-      {/* Neck */}
-      <path d="M63,44 L77,44 Q78,50 76,57 Q70,60 64,57 Q62,50 63,44Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Left arm (drawn behind torso) */}
-      <path d="M24,68 Q10,82 6,108 Q4,126 6,144 Q8,152 14,154 Q20,154 22,148 Q20,130 22,110 Q26,84 38,70Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Right arm */}
-      <path d="M116,68 Q130,82 134,108 Q136,126 134,144 Q132,152 126,154 Q120,154 118,148 Q120,130 118,110 Q114,84 102,70Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Main torso hourglass */}
-      <path d="M24,68 Q42,62 70,60 Q98,62 116,68 Q118,82 118,96 Q116,112 112,126 Q108,140 104,154 Q100,168 98,182 Q84,190 70,190 Q56,190 42,182 Q40,168 36,154 Q32,140 28,126 Q24,112 22,96 Q22,82 24,68Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Left leg */}
-      <path d="M30,182 Q22,196 18,216 Q14,236 16,252 Q18,260 26,264 Q36,266 44,264 Q52,260 54,252 Q56,236 54,216 Q50,196 50,182Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Right leg */}
-      <path d="M90,182 Q90,196 88,216 Q84,236 86,252 Q88,260 96,264 Q106,266 114,264 Q122,260 124,252 Q126,236 124,216 Q120,196 110,182Z" fill={skin} stroke={skinD} strokeWidth="0.8"/>
-      {/* Sports bra band */}
-      <path d="M28,96 Q70,92 112,96" fill="none" stroke={cloth} strokeWidth="2.5" strokeLinecap="round"/>
-      {/* Bra straps (X cross on back) */}
-      <path d="M66,58 Q68,76 68,96 M74,58 Q72,76 72,96" fill="none" stroke="#D0C8BE" strokeWidth="2" strokeLinecap="round"/>
-      {/* Shorts waistband */}
-      <path d="M28,150 Q70,146 112,150" fill="none" stroke={cloth} strokeWidth="2.5" strokeLinecap="round"/>
-      {/* Shorts leg hems */}
-      <path d="M26,182 Q36,184 50,182" fill="none" stroke={cloth} strokeWidth="1.5" strokeLinecap="round"/>
-      <path d="M90,182 Q104,184 114,182" fill="none" stroke={cloth} strokeWidth="1.5" strokeLinecap="round"/>
-    </g>
-  );
-}
+// ─── Photo-based body diagram with annotation overlay ─────────────────────────
 
 function AnnotatedBodySvg({
-  fields, values, activeField, onPointClick,
+  fields, values, activeField, onPointClick, bodyView,
 }: {
   fields: string[];
   values: Record<string, string>;
   activeField: string | null;
   onPointClick: (f: string) => void;
+  bodyView: "front" | "back";
 }) {
   const pts = fields.filter(f => FIELD_ANN[f]);
   return (
-    <svg viewBox="-55 -5 255 272" width="310" height="330"
+    <svg
+      viewBox="0 0 340 262"
+      width="340" height="262"
       xmlns="http://www.w3.org/2000/svg"
+      overflow="visible"
       style={{ display: "block", maxWidth: "100%", flexShrink: 0 }}>
-      <BodyFigure/>
+      {/* Photorealistic body image (768×940 → 185×258, transparent background) */}
+      <image
+        href={bodyView === "back" ? "/body-back.png" : "/body-front.png"}
+        x={80} y={2} width={185} height={258}
+        preserveAspectRatio="none"
+      />
+      {/* Annotation dots + leader lines + labels */}
       {pts.map(f => {
         const a = FIELD_ANN[f];
         const val = values[f];
@@ -378,7 +352,7 @@ export default function MeasurementPage({ id }: { id: number }) {
           <>
             {/* ── Col 2: Body diagram ──────────────────────────────────────── */}
             <div className="flex flex-col border-r border-border bg-white overflow-hidden"
-              style={{ minWidth: 300, maxWidth: 350, flex: "1 1 320px" }}>
+              style={{ width: 360, flexShrink: 0 }}>
               {/* Toolbar */}
               <div className="flex items-center gap-2 px-3 pt-3 pb-2.5 border-b border-border/50 shrink-0 flex-wrap">
                 <div className="flex items-center bg-[#F2F0ED] rounded-lg p-0.5 gap-0.5">
@@ -453,7 +427,7 @@ export default function MeasurementPage({ id }: { id: number }) {
                 </div>
               ) : viewMode === "body" ? (
                 <div className="flex-1 overflow-y-auto flex flex-col items-center py-2 gap-2">
-                  <AnnotatedBodySvg fields={fields} values={values} activeField={activeField} onPointClick={handleBodyPointClick}/>
+                  <AnnotatedBodySvg fields={fields} values={values} activeField={activeField} onPointClick={handleBodyPointClick} bodyView={bodyView}/>
                   <div className="flex border border-border rounded-lg overflow-hidden text-[12px] shrink-0 mb-1">
                     {(["Front View", "Back View"] as const).map(v => {
                       const isSel = v === "Front View" ? bodyView === "front" : bodyView === "back";
