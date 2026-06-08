@@ -10,6 +10,7 @@ export interface JwtPayload {
   name: string;
   role: string;
   tenantName: string;
+  persona: "owner" | "staff";
 }
 
 export function signToken(payload: JwtPayload): string {

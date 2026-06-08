@@ -24,15 +24,27 @@ const queryClient = new QueryClient({
 });
 
 function AuthenticatedRoutes() {
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
+
   return (
     <Layout>
       <Switch>
         <Route path="/" component={DashboardPage} />
         <Route path="/orders" component={OrdersPage} />
-        <Route path="/customers" component={CustomersPage} />
-        <Route path="/invoices" component={InvoicesPage} />
-        <Route path="/staff" component={StaffPage} />
-        <Route path="/inventory" component={InventoryPage} />
+        {/* Owner-only routes — redirect staff away */}
+        <Route path="/customers">
+          {isOwner ? <CustomersPage /> : <Redirect to="/orders" />}
+        </Route>
+        <Route path="/invoices">
+          {isOwner ? <InvoicesPage /> : <Redirect to="/orders" />}
+        </Route>
+        <Route path="/staff">
+          {isOwner ? <StaffPage /> : <Redirect to="/orders" />}
+        </Route>
+        <Route path="/inventory">
+          {isOwner ? <InventoryPage /> : <Redirect to="/orders" />}
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </Layout>

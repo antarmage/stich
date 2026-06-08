@@ -17,14 +17,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 
-const navItems = [
+const ownerNavItems = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/orders", icon: ClipboardList, label: "Orders" },
   { href: "/customers", icon: Users, label: "Customers" },
   { href: "/invoices", icon: FileText, label: "Invoices" },
   { href: "/staff", icon: UserCog, label: "Staff" },
   { href: "/inventory", icon: Package, label: "Inventory" },
+];
+
+const staffNavItems = [
+  { href: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { href: "/orders", icon: ClipboardList, label: "Orders" },
 ];
 
 function NavItem({ href, icon: Icon, label, onClick }: { href: string; icon: React.ElementType; label: string; onClick?: () => void }) {
@@ -51,6 +57,9 @@ function NavItem({ href, icon: Icon, label, onClick }: { href: string; icon: Rea
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isOwner = user?.role === "owner";
+  const navItems = isOwner ? ownerNavItems : staffNavItems;
 
   const initials = user?.name
     ? user.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
@@ -91,7 +100,12 @@ export function Layout({ children }: { children: ReactNode }) {
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sidebar-foreground text-sm font-medium truncate">{user?.name}</p>
-            <p className="text-sidebar-foreground/50 text-xs truncate capitalize">{user?.role}</p>
+            <Badge
+              variant="outline"
+              className="mt-0.5 text-[10px] px-1.5 py-0 border-sidebar-border text-sidebar-foreground/60 capitalize"
+            >
+              {user?.role}
+            </Badge>
           </div>
         </div>
         <Button
