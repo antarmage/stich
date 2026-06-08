@@ -29,6 +29,24 @@ router.get("/inventory", async (req, res): Promise<void> => {
   res.json(rows.map(fmt));
 });
 
+router.post("/inventory/bulk", async (req, res): Promise<void> => {
+  const { tenantId } = (req as unknown as AuthRequest).user;
+  const items = req.body as Array<typeof inventoryItemsTable.$inferInsert>;
+  if (!Array.isArray(items) || items.length === 0) {
+    res.status(400).json({ error: "Expected a non-empty array of items" });
+    return;
+  }
+  const invalid = items.findIndex(i => !i.name || !i.type || !i.unit);
+  if (invalid !== -1) {
+    res.status(400).json({ error: `Row ${invalid + 1}: name, type, unit are required` });
+    return;
+  }
+  const rows = await db.insert(inventoryItemsTable)
+    .values(items.map(i => ({ tenantId, name: i.name, type: i.type, unit: i.unit, quantity: i.quantity ?? 0, reorderLevel: i.reorderLevel, costPerUnit: i.costPerUnit, supplier: i.supplier })))
+    .returning();
+  res.status(201).json({ inserted: rows.length, items: rows.map(fmt) });
+});
+
 router.post("/inventory", async (req, res): Promise<void> => {
   const { tenantId } = (req as unknown as AuthRequest).user;
   const { name, type, unit, quantity, reorderLevel, costPerUnit, supplier } = req.body as typeof inventoryItemsTable.$inferInsert;

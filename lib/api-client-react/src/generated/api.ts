@@ -32,6 +32,7 @@ import type {
   DashboardSummary,
   EtaUpdate,
   HealthStatus,
+  InventoryBulkResponse,
   InventoryItem,
   InventoryItemInput,
   InventoryItemUpdate,
@@ -3454,6 +3455,77 @@ export const useUpdateInventoryItem = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateInventoryItemMutationOptions(options));
+    }
+
+export const getBulkCreateInventoryItemsUrl = () => {
+
+
+
+
+  return `/api/inventory/bulk`
+}
+
+/**
+ * @summary Bulk create inventory items from CSV/array
+ */
+export const bulkCreateInventoryItems = async (inventoryItemInput: InventoryItemInput[], options?: RequestInit): Promise<InventoryBulkResponse> => {
+
+  return customFetch<InventoryBulkResponse>(getBulkCreateInventoryItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      inventoryItemInput,)
+  }
+);}
+
+
+
+
+export const getBulkCreateInventoryItemsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateInventoryItems>>, TError,{data: BodyType<InventoryItemInput[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkCreateInventoryItems>>, TError,{data: BodyType<InventoryItemInput[]>}, TContext> => {
+
+const mutationKey = ['bulkCreateInventoryItems'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkCreateInventoryItems>>, {data: BodyType<InventoryItemInput[]>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkCreateInventoryItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkCreateInventoryItemsMutationResult = NonNullable<Awaited<ReturnType<typeof bulkCreateInventoryItems>>>
+    export type BulkCreateInventoryItemsMutationBody = BodyType<InventoryItemInput[]>
+    export type BulkCreateInventoryItemsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Bulk create inventory items from CSV/array
+ */
+export const useBulkCreateInventoryItems = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateInventoryItems>>, TError,{data: BodyType<InventoryItemInput[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkCreateInventoryItems>>,
+        TError,
+        {data: BodyType<InventoryItemInput[]>},
+        TContext
+      > => {
+      return useMutation(getBulkCreateInventoryItemsMutationOptions(options));
     }
 
 export const getCreateInventoryTransactionUrl = () => {

@@ -18,6 +18,7 @@ export * from './customerUpdate';
 export * from './dashboardSummary';
 export * from './etaUpdate';
 export * from './healthStatus';
+export * from './inventoryBulkResponse';
 export * from './inventoryItem';
 export * from './inventoryItemInput';
 export * from './inventoryItemUpdate';

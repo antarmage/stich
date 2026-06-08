@@ -968,6 +968,21 @@ export const UpdateInventoryItemResponse = zod.object({
 
 
 /**
+ * @summary Bulk create inventory items from CSV/array
+ */
+export const BulkCreateInventoryItemsBodyItem = zod.object({
+  "name": zod.string(),
+  "type": zod.string(),
+  "unit": zod.string(),
+  "quantity": zod.number(),
+  "reorderLevel": zod.number().optional(),
+  "costPerUnit": zod.number().optional(),
+  "supplier": zod.string().optional()
+})
+export const BulkCreateInventoryItemsBody = zod.array(BulkCreateInventoryItemsBodyItem)
+
+
+/**
  * @summary Record stock in/out transaction
  */
 export const CreateInventoryTransactionBody = zod.object({

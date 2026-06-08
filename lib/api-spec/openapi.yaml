@@ -918,6 +918,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/InventoryItem"
 
+  /inventory/bulk:
+    post:
+      operationId: bulkCreateInventoryItems
+      tags: [inventory]
+      summary: Bulk create inventory items from CSV/array
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/InventoryItemInput"
+      responses:
+        "201":
+          description: Items created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryBulkResponse"
+
   /inventory/transactions:
     post:
       operationId: createInventoryTransaction
@@ -1824,6 +1845,17 @@ components:
           type: number
         supplier:
           type: string
+
+    InventoryBulkResponse:
+      type: object
+      required: [inserted, items]
+      properties:
+        inserted:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
 
     InventoryItemUpdate:
       type: object

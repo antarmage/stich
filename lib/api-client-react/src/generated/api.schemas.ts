@@ -380,6 +380,11 @@ export interface InventoryItemInput {
   supplier?: string;
 }
 
+export interface InventoryBulkResponse {
+  inserted: number;
+  items: InventoryItem[];
+}
+
 export interface InventoryItemUpdate {
   name?: string;
   type?: string;
