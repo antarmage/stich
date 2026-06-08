@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, ClipboardList, Users, UserCog, Package,
   LogOut, Menu, Scissors, Ruler, Factory, Receipt, Palette,
-  BarChart3, Settings, Gem, HelpCircle,
+  BarChart3, Settings, Gem, HelpCircle, ConciergeBell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ const ownerNav: NavEntry[] = [
   { kind: "link", href: "/",            icon: LayoutDashboard, label: "Dashboard" },
   { kind: "link", href: "/orders",      icon: ClipboardList,   label: "Orders" },
   { kind: "link", href: "/production",  icon: Factory,         label: "Production" },
+  { kind: "link", href: "/receptionist", icon: ConciergeBell,   label: "Front Desk" },
   { kind: "link", href: "/tailor",      icon: Scissors,        label: "Master Tailor" },
   { kind: "link", href: "/customers",   icon: Users,           label: "Customers" },
   { kind: "link", href: "/measurements", icon: Ruler,           label: "Measurements" },
