@@ -4,10 +4,10 @@ export const GARMENT_TYPES = [
 ];
 
 export const DEFAULT_MEASUREMENTS: Record<string, string[]> = {
-  "Blouse":        ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Blouse Length", "Neck Depth Front", "Neck Depth Back"],
+  "Blouse":        ["Neck", "Shoulder Width", "Chest", "Waist", "Hip", "Blouse Length", "Sleeve Length", "Armhole", "Front Neck Depth", "Back Neck Depth", "Waist to Hip"],
   "Salwar Kameez": ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Kameez Length", "Salwar Length", "Calf"],
   "Lehenga":       ["Waist", "Hip", "Lehenga Length", "Blouse Chest", "Blouse Length", "Shoulder Width", "Sleeve Length"],
-  "Saree":         ["Blouse Chest", "Blouse Waist", "Blouse Length", "Shoulder Width", "Sleeve Length", "Neck Depth Front", "Neck Depth Back"],
+  "Saree":         ["Blouse Chest", "Blouse Waist", "Blouse Length", "Shoulder Width", "Sleeve Length", "Front Neck Depth", "Back Neck Depth"],
   "Kurta":         ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Kurta Length"],
   "Blazer":        ["Chest", "Waist", "Hip", "Shoulder Width", "Sleeve Length", "Blazer Length", "Back Width"],
   "Shirt":         ["Chest", "Waist", "Shoulder Width", "Sleeve Length", "Shirt Length", "Neck"],
@@ -24,8 +24,12 @@ export const MEASUREMENT_GUIDES: Record<string, { tip: string }> = {
   "Blouse Length":    { tip: "From the nape of neck vertically down to desired blouse hem length." },
   "Blouse Chest":     { tip: "Around the fullest part of bust, tape parallel to floor." },
   "Blouse Waist":     { tip: "Around the natural waistline — narrowest point." },
+  "Front Neck Depth": { tip: "From shoulder seam down to the desired front neckline depth." },
+  "Back Neck Depth":  { tip: "From shoulder seam to desired back neckline depth (usually shallower)." },
   "Neck Depth Front": { tip: "From shoulder seam down to the desired front neckline depth." },
   "Neck Depth Back":  { tip: "From shoulder seam to desired back neckline depth (usually shallower)." },
+  "Armhole":          { tip: "Around the armhole opening — from shoulder seam around underarm and back." },
+  "Waist to Hip":     { tip: "From natural waist straight down to the fullest part of the hip (typically 7–9 inches)." },
   "Kameez Length":    { tip: "From nape of neck to desired kameez hem (knee, mid-calf, etc.)." },
   "Salwar Length":    { tip: "From waist to ankle (or desired length). Include waistband if applicable." },
   "Lehenga Length":   { tip: "From waist to desired hem. Floor-length = waist to floor minus heel height." },
@@ -67,17 +71,41 @@ const SL = [
   "M 0,26 L -10,28 L -9,42 L 1,41",
   "M 64,26 L 74,28 L 73,42 L 63,41",
 ];
+const SL3 = [
+  "M 0,26 L -12,28 L -10,52 L 2,50",
+  "M 64,26 L 76,28 L 74,52 L 62,50",
+];
+const SLF = [
+  "M 0,26 L -14,28 L -12,58 L 2,56",
+  "M 64,26 L 78,28 L 76,58 L 62,56",
+];
 
 export const GARMENT_DESIGN_STYLES: Record<string, GarmentStyle[]> = {
   "Blouse": [
-    { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Boat Neck",    tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
-    { name: "V-Neck",       tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,38 L 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Deep V-Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,50 L 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Square Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,30 Q 12,34 16,34 L 48,34 Q 52,34 52,30 L 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Sweetheart",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 16,12 18,22 Q 24,34 32,32 Q 40,34 46,22 Q 48,12 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Halter Neck",  tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
-    { name: "Off-Shoulder", tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,32 Q 32,38 64,32 L 64,58 Z", "M 0,32 L -8,22", "M 64,32 L 72,22"] },
+    // Neck styles
+    { name: "Round Neck",      tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Boat Neck",       tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
+    { name: "V-Neck",          tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,38 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Deep V-Neck",     tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 32,50 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Square Neck",     tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 L 12,30 Q 12,34 16,34 L 48,34 Q 52,34 52,30 L 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Sweetheart",      tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 16,12 18,22 Q 24,34 32,32 Q 40,34 46,22 Q 48,12 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "High Neck",       tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 20,18 Q 32,14 44,18 L 64,26 L 64,58 Z", "M 20,18 Q 32,14 44,18 Q 44,8 32,6 Q 20,8 20,18", ...SL] },
+    { name: "Halter Neck",     tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
+    { name: "Collar Neck",     tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,24 52,14 L 64,26 L 64,58 Z", ...SL, "M 12,14 L 8,6 L 24,16", "M 52,14 L 56,6 L 40,16"] },
+    { name: "Off-Shoulder",    tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,32 Q 32,38 64,32 L 64,58 Z", "M 0,32 L -8,22", "M 64,32 L 72,22"] },
+    { name: "One-Shoulder",    tag: "Neck", viewBox: NB, paths: ["M 0,58 L 0,32 L 14,14 Q 32,26 52,14 L 64,26 L 64,58 Z"] },
+    // Back Neck styles
+    { name: "Round Back",      tag: "Back Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,26 52,14 L 64,26 L 64,58 Z", "M 16,26 Q 32,36 48,26", ...SL] },
+    { name: "U Back",          tag: "Back Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,26 52,14 L 64,26 L 64,58 Z", "M 14,22 Q 32,46 50,22", ...SL] },
+    { name: "Deep U Back",     tag: "Back Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,26 52,14 L 64,26 L 64,58 Z", "M 12,18 Q 32,56 52,18", ...SL] },
+    { name: "Princess Back",   tag: "Back Neck", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,26 52,14 L 64,26 L 64,58 Z", "M 20,20 L 32,46 L 44,20", ...SL] },
+    // Sleeve styles
+    { name: "Sleeveless",      tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z"] },
+    { name: "Short Sleeve",    tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "3/4 Sleeve",      tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL3] },
+    { name: "Full Sleeve",     tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SLF] },
+    { name: "Puff Sleeve",     tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", "M 0,26 Q -10,18 -8,32 Q -8,40 0,42", "M 64,26 Q 74,18 72,32 Q 72,40 64,42"] },
+    { name: "Bell Sleeve",     tag: "Sleeve", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", "M 0,26 L -8,28 L -14,44 L -4,46", "M 64,26 L 72,28 L 78,44 L 68,46"] },
   ],
   "Salwar Kameez": [
     { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
@@ -93,10 +121,10 @@ export const GARMENT_DESIGN_STYLES: Record<string, GarmentStyle[]> = {
     { name: "Straight Cut",   tag: "Silhouette", viewBox: SK, paths: ["M 22,6 Q 32,8 42,6 L 42,64 L 22,64 Z"] },
   ],
   "Saree": [
-    { name: "Round Neck",   tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Boat Neck",    tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
-    { name: "Deep Back",    tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL, "M 22,42 Q 32,48 42,42"] },
-    { name: "Halter Neck",  tag: "Blouse", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
+    { name: "Round Neck",   tag: "Blouse Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Boat Neck",    tag: "Blouse Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 6,16 Q 32,20 58,16 L 64,26 L 64,58 Z", ...SL] },
+    { name: "Deep Back",    tag: "Blouse Style", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL, "M 22,42 Q 32,48 42,42"] },
+    { name: "Halter Neck",  tag: "Blouse Style", viewBox: NB, paths: ["M 0,58 L 0,38 L 22,20 Q 32,14 42,20 L 64,38 L 64,58 Z"] },
   ],
   "Kurta": [
     { name: "Round Neck",   tag: "Neckline", viewBox: NB, paths: ["M 0,58 L 0,26 L 12,14 Q 32,28 52,14 L 64,26 L 64,58 Z", ...SL] },
@@ -140,8 +168,12 @@ export const FIELD_ZONES: Record<string, string> = {
   "Shoulder Width":   "Above Waist",
   "Back Width":       "Above Waist",
   "Neck":             "Above Waist",
+  "Front Neck Depth": "Above Waist",
+  "Back Neck Depth":  "Above Waist",
   "Neck Depth Front": "Above Waist",
   "Neck Depth Back":  "Above Waist",
+  "Armhole":          "Above Waist",
+  "Waist to Hip":     "Above Waist",
   "Sleeve Length":    "Arms",
   "Thigh":            "Below Waist",
   "Knee":             "Below Waist",
