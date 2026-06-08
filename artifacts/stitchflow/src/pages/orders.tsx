@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { useGetOrdersKanban, useGetDashboardSummary, useUpdateOrderStatus, useCreateOrder, useListCustomers, useListStaff, useListMeasurements } from "@workspace/api-client-react";
 import type { Order, KanbanColumn } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -874,6 +875,8 @@ function OrderCard({
   onDesignClick: (order: Order) => void;
 }) {
   const [, navigate] = useLocation();
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
   const today = new Date();
   const isOverdue = !!(order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < today && order.status !== "delivered");
 
@@ -934,9 +937,11 @@ function OrderCard({
 
       {/* Amount + payment + icons */}
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
-        <span className="text-[12px] font-semibold text-[#1C2B4A]">
-          {order.totalAmount != null ? `₹${order.totalAmount.toLocaleString("en-IN")}` : "—"}
-        </span>
+        {isOwner && (
+          <span className="text-[12px] font-semibold text-[#1C2B4A]">
+            {order.totalAmount != null ? `₹${order.totalAmount.toLocaleString("en-IN")}` : "—"}
+          </span>
+        )}
         <div className="flex items-center gap-1.5">
           <TooltipProvider delayDuration={200}>
             <Tooltip>
@@ -1033,6 +1038,8 @@ const GARMENT_TYPES = ["Blouse", "Salwar Kameez", "Lehenga", "Saree", "Kurta", "
 
 export default function OrdersPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
   const { data: kanban, isLoading } = useGetOrdersKanban();
   const { data: summary } = useGetDashboardSummary();
   const { data: customers } = useListCustomers({ limit: 200 });
@@ -1177,11 +1184,13 @@ export default function OrdersPage() {
             sub={`${totalOrders ? Math.round((overdueCount / totalOrders) * 100) : 0}% of total`}
             Icon={AlertTriangle} iconBg="#FEF2F2" iconColor="#EF4444"
           />
-          <TopStatCard
-            label="Total Revenue" value={`₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
-            sub="+18% vs last month" subColor="#16A34A"
-            Icon={TrendingUp} iconBg="#F5F3FF" iconColor="#8B5CF6"
-          />
+          {isOwner && (
+            <TopStatCard
+              label="Total Revenue" value={`₹${Math.round(totalRevenue).toLocaleString("en-IN")}`}
+              sub="+18% vs last month" subColor="#16A34A"
+              Icon={TrendingUp} iconBg="#F5F3FF" iconColor="#8B5CF6"
+            />
+          )}
         </div>
 
         {/* ── Kanban board ── */}
@@ -1209,15 +1218,17 @@ export default function OrdersPage() {
           <BottomStat Icon={CheckCircle2} label="On-Time Delivery"
             value={summary?.avgDeliveryAccuracy != null ? `${Math.round(summary.avgDeliveryAccuracy)}%` : "—"}
             trend="+8% vs last month" up />
-          <BottomStat Icon={IndianRupee} label="Avg. Order Value"
-            value={`₹${avgOrderValue.toLocaleString("en-IN")}`}
-            trend="+12% vs last month" up />
+          {isOwner && (
+            <BottomStat Icon={IndianRupee} label="Avg. Order Value"
+              value={`₹${avgOrderValue.toLocaleString("en-IN")}`}
+              trend="+12% vs last month" up />
+          )}
           <BottomStat Icon={Package} label="Most Ordered"
             value={mostOrderedGarment}
             trend={totalOrders > 0 ? `${Math.round((mostOrderedCount / totalOrders) * 100)}% of total orders` : ""} />
           <BottomStat Icon={User2} label="Top Customer"
             value={topCustomer?.name ?? "—"}
-            trend={topCustomer ? `${topCustomer.count} orders · ₹${topCustomer.revenue.toLocaleString("en-IN")}` : ""} />
+            trend={topCustomer ? `${topCustomer.count} orders` : ""} />
         </div>
       </div>
 
@@ -1288,16 +1299,18 @@ export default function OrdersPage() {
                 <Input type="date" value={newOrder.promisedDeliveryDate} onChange={set("promisedDeliveryDate")} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Total amount (₹)</Label>
-                <Input type="number" placeholder="0" value={newOrder.totalAmount} onChange={set("totalAmount")} />
+            {isOwner && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Total amount (₹)</Label>
+                  <Input type="number" placeholder="0" value={newOrder.totalAmount} onChange={set("totalAmount")} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Advance paid (₹)</Label>
+                  <Input type="number" placeholder="0" value={newOrder.advanceAmount} onChange={set("advanceAmount")} />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label>Advance paid (₹)</Label>
-                <Input type="number" placeholder="0" value={newOrder.advanceAmount} onChange={set("advanceAmount")} />
-              </div>
-            </div>
+            )}
             <div className="space-y-1.5">
               <Label>Notes</Label>
               <Textarea placeholder="Fabric details, special instructions…" value={newOrder.notes} onChange={set("notes")} rows={2} />
