@@ -48,27 +48,111 @@ const TICK_FIELDS = new Set(["Chest", "Waist", "Hip", "Blouse Chest", "Blouse Wa
 
 export interface BodyMeasurements { chest?: number; waist?: number; hip?: number; }
 
+// ─── Zone highlight overlays (rendered inside the SVG) ────────────────────────
+
+function ZoneHighlight({ zone }: { zone: string }) {
+  switch (zone) {
+    case "Above Waist":
+      return (
+        <g>
+          {/* Head glow */}
+          <ellipse cx="70" cy="22" rx="22" ry="24" fill="#C8963E" opacity="0.18" />
+          {/* Neck */}
+          <rect x="59" y="36" width="22" height="16" rx="3" fill="#C8963E" opacity="0.15" />
+          {/* Upper torso */}
+          <path
+            d="M 25,58 Q 30,46 63,49 L 77,49 Q 110,46 115,58 L 113,80 Q 95,73 70,73 Q 45,73 27,80 Z"
+            fill="#C8963E" opacity="0.13"
+          />
+          {/* Mid torso to waist */}
+          <path
+            d="M 27,80 Q 24,95 28,112 Q 30,122 35,130 L 52,140 L 88,140 L 105,130 Q 110,122 112,112 Q 116,95 113,80 Q 95,73 70,73 Q 45,73 27,80 Z"
+            fill="#C8963E" opacity="0.09"
+          />
+        </g>
+      );
+    case "Arms":
+      return (
+        <g>
+          <ellipse cx="23" cy="98" rx="13" ry="32" fill="#C8963E" opacity="0.25" />
+          <ellipse cx="117" cy="98" rx="13" ry="32" fill="#C8963E" opacity="0.25" />
+        </g>
+      );
+    case "Below Waist":
+      // Filled via ZoneFill (rendered before body paths); add a border ring here
+      return (
+        <g>
+          <path
+            d="M 35,130 Q 28,122 26,112 Q 24,94 27,78 Q 45,72 70,72 Q 95,72 113,78 Q 116,94 114,112 Q 112,122 105,130 Q 94,138 88,140 L 88,185 L 90,258 Q 80,260 72,257 L 68,196 L 64,257 Q 56,260 46,258 L 52,185 L 52,140 Q 46,138 35,130 Z"
+            fill="none"
+            stroke="#C8963E"
+            strokeWidth="1"
+            strokeDasharray="4,3"
+            opacity="0.4"
+          />
+        </g>
+      );
+    case "Lengths":
+      return (
+        <g>
+          {/* Full-height center length indicator */}
+          <line x1="70" y1="4" x2="70" y2="256" stroke="#C8963E" strokeWidth="1.2" strokeDasharray="5,3" opacity="0.55" />
+          <polygon points="68,6 72,6 70,1" fill="#C8963E" opacity="0.55" />
+          <polygon points="68,254 72,254 70,259" fill="#C8963E" opacity="0.55" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+// Solid zone fill overlays (separate pass so they sit below tick marks)
+function ZoneFill({ zone }: { zone: string }) {
+  switch (zone) {
+    case "Below Waist":
+      return (
+        <g>
+          {/* Lower torso */}
+          <path
+            d="M 35,130 Q 46,138 52,140 L 52,185 L 88,185 L 88,140 Q 94,138 105,130 Q 112,122 114,112 Q 116,94 113,78 Q 95,72 70,72 Q 45,72 27,78 Q 24,94 26,112 Q 28,122 35,130 Z"
+            fill="#C8963E" opacity="0.10"
+          />
+          {/* Legs */}
+          <path
+            d="M 52,185 L 46,258 Q 56,260 64,257 L 68,196 L 72,257 Q 80,260 90,258 L 88,185 Q 70,190 52,185 Z"
+            fill="#C8963E" opacity="0.13"
+          />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+// ─── Body Persona SVG ─────────────────────────────────────────────────────────
+
 export function BodyPersonaSvg({
   measurements,
   width = 140,
   fields,
+  highlightZone,
 }: {
   measurements: BodyMeasurements;
   width?: number;
-  fields?: string[]; // when provided, show garment-specific callout annotations
+  fields?: string[];        // full-page overview: show callout annotations + wide viewBox
+  highlightZone?: string;   // step-mode: highlight one body zone, normal viewBox
 }) {
   const { chest, waist, hip } = measurements;
   const hasAny = chest || waist || hip;
-  const showCallouts = !!fields && fields.length > 0;
+  const showCallouts = !!fields && fields.length > 0 && !highlightZone;
 
-  // Extended viewBox with side margins for callout labels
+  // Extended viewBox only when showing callout labels (needs side margin)
   const vbX = showCallouts ? -80 : 0;
   const vbW = showCallouts ? 300 : 140;
   const vbH = showCallouts ? 265 : 260;
   const svgHeight = Math.round(width * vbH / vbW);
   const viewBox = `${vbX} -5 ${vbW} ${vbH}`;
 
-  // Callouts to render: fields that have a defined landmark and aren't already tick-marked
   const callouts = showCallouts
     ? fields!.filter(f => BODY_CALLOUTS[f] && !TICK_FIELDS.has(f))
     : [];
@@ -87,6 +171,9 @@ export function BodyPersonaSvg({
           xmlns="http://www.w3.org/2000/svg"
           className="drop-shadow-sm"
         >
+          {/* ── Zone fill (below body figure, above ticks) ── */}
+          {highlightZone && <ZoneFill zone={highlightZone} />}
+
           {/* ── Body figure ── */}
           <ellipse cx="70" cy="22" rx="16" ry="18" fill="#F0EDE8" stroke="#1C2B4A" strokeWidth="1.5"/>
           <rect x="63" y="38" width="14" height="12" rx="2" fill="#F0EDE8" stroke="#1C2B4A" strokeWidth="1.5"/>
@@ -119,6 +206,9 @@ export function BodyPersonaSvg({
           <line x1="124" y1="152" x2="124" y2="158" stroke="#C8963E" strokeWidth="1"/>
           <text x="13" y="149" textAnchor="end" fontSize="7" fill="#C8963E" fontFamily="sans-serif">Hip</text>
           {hip && <text x="127" y="159" fontSize="7.5" fill="#1C2B4A" fontFamily="sans-serif" fontWeight="600">{hip}"</text>}
+
+          {/* ── Zone highlight overlay (step-wizard mode) ── */}
+          {highlightZone && <ZoneHighlight zone={highlightZone} />}
 
           {/* ── Garment-specific callout annotations ── */}
           {callouts.map(f => {
