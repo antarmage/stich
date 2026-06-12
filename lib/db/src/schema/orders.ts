@@ -45,6 +45,8 @@ export const productionStagesTable = pgTable("production_stages", {
   plannedEndDate: date("planned_end_date", { mode: "string" }),
   actualStartDate: date("actual_start_date", { mode: "string" }),
   actualEndDate: date("actual_end_date", { mode: "string" }),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
   assignedStaffId: integer("assigned_staff_id"),
   notes: text("notes"),
 });

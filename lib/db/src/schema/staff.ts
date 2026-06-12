@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 export const staffTable = pgTable("staff", {
   id: serial("id").primaryKey(),
@@ -9,5 +9,6 @@ export const staffTable = pgTable("staff", {
   email: text("email"),
   passwordHash: text("password_hash"),
   isActive: boolean("is_active").notNull().default(true),
+  hourlyRate: doublePrecision("hourly_rate").default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

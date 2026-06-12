@@ -19,6 +19,7 @@ import MeasurementsPage from "@/pages/measurements";
 import TailorPage from "@/pages/tailor";
 import ReceptionistPage from "@/pages/receptionist";
 import PricingPage from "@/pages/pricing";
+import TrackPage from "@/pages/track";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -103,6 +104,8 @@ function AppRoutes() {
 
   return (
     <Switch>
+      {/* Public route — no auth required */}
+      <Route path="/track/:orderNumber" component={TrackPage} />
       <Route path="/login">
         {isAuthenticated ? <Redirect to="/" /> : <LoginPage />}
       </Route>

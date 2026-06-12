@@ -20,6 +20,10 @@ export interface ProductionStage {
   /** @nullable */
   actualEndDate?: string | null;
   /** @nullable */
+  startedAt?: string | null;
+  /** @nullable */
+  completedAt?: string | null;
+  /** @nullable */
   assignedStaffId?: number | null;
   /** @nullable */
   assignedStaffName?: string | null;

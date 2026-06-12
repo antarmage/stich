@@ -35,6 +35,8 @@ router.get("/track/:orderNumber", async (req, res): Promise<void> => {
     plannedEndDate: s.plannedEndDate ?? null,
     actualStartDate: s.actualStartDate ?? null,
     actualEndDate: s.actualEndDate ?? null,
+    startedAt: s.startedAt ? s.startedAt.toISOString() : null,
+    completedAt: s.completedAt ? s.completedAt.toISOString() : null,
     assignedStaffId: s.assignedStaffId ?? null,
     assignedStaffName: null,
     notes: s.notes ?? null,

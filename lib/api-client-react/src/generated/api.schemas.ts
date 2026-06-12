@@ -279,6 +279,10 @@ export interface ProductionStage {
   /** @nullable */
   actualEndDate?: string | null;
   /** @nullable */
+  startedAt?: string | null;
+  /** @nullable */
+  completedAt?: string | null;
+  /** @nullable */
   assignedStaffId?: number | null;
   /** @nullable */
   assignedStaffName?: string | null;
@@ -288,9 +292,11 @@ export interface ProductionStage {
 
 export interface ProductionStageUpdate {
   stageName: string;
-  status: string;
+  status?: string;
   actualStartDate?: string;
   actualEndDate?: string;
+  startedAt?: string;
+  completedAt?: string;
   assignedStaffId?: number;
   notes?: string;
 }
@@ -504,6 +510,8 @@ export interface StaffMember {
   /** @nullable */
   email?: string | null;
   isActive: boolean;
+  /** @nullable */
+  hourlyRate?: number | null;
   /** @nullable */
   assignedOrdersCount?: number | null;
   /** @nullable */

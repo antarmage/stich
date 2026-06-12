@@ -641,6 +641,8 @@ export const GetOrderStagesResponseItem = zod.object({
   "plannedEndDate": zod.string().nullish(),
   "actualStartDate": zod.string().nullish(),
   "actualEndDate": zod.string().nullish(),
+  "startedAt": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
   "assignedStaffId": zod.number().nullish(),
   "assignedStaffName": zod.string().nullish(),
   "notes": zod.string().nullish()
@@ -657,9 +659,11 @@ export const UpdateOrderStageParams = zod.object({
 
 export const UpdateOrderStageBody = zod.object({
   "stageName": zod.string(),
-  "status": zod.string(),
+  "status": zod.string().optional(),
   "actualStartDate": zod.string().optional(),
   "actualEndDate": zod.string().optional(),
+  "startedAt": zod.string().optional(),
+  "completedAt": zod.string().optional(),
   "assignedStaffId": zod.number().optional(),
   "notes": zod.string().optional()
 })
@@ -673,6 +677,8 @@ export const UpdateOrderStageResponse = zod.object({
   "plannedEndDate": zod.string().nullish(),
   "actualStartDate": zod.string().nullish(),
   "actualEndDate": zod.string().nullish(),
+  "startedAt": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
   "assignedStaffId": zod.number().nullish(),
   "assignedStaffName": zod.string().nullish(),
   "notes": zod.string().nullish()
@@ -1261,6 +1267,7 @@ export const ListStaffResponseItem = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),
   "createdAt": zod.string()
@@ -1293,6 +1300,7 @@ export const GetStaffResponse = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),
   "createdAt": zod.string()
@@ -1321,6 +1329,7 @@ export const UpdateStaffResponse = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),
   "createdAt": zod.string()
@@ -1378,6 +1387,8 @@ export const TrackOrderResponse = zod.object({
   "plannedEndDate": zod.string().nullish(),
   "actualStartDate": zod.string().nullish(),
   "actualEndDate": zod.string().nullish(),
+  "startedAt": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
   "assignedStaffId": zod.number().nullish(),
   "assignedStaffName": zod.string().nullish(),
   "notes": zod.string().nullish()

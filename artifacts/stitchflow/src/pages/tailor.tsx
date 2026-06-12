@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { format, isToday, isPast, parseISO } from "date-fns";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -6,6 +6,7 @@ import {
   Scissors, Clock, AlertTriangle, CheckCircle2, Ruler,
   ChevronRight, X, ArrowRight, Star, ClipboardCheck,
   Flame, Calendar, Eye, Package, AlertCircle, Layers, ZapOff,
+  Share2, Play, Square, Timer,
 } from "lucide-react";
 import {
   useGetOrdersKanban,
@@ -13,8 +14,10 @@ import {
   useUpdateOrderStatus,
   getListMeasurementsQueryOptions,
   useListMeasurements,
+  useGetOrderStages,
+  useUpdateOrderStage,
 } from "@workspace/api-client-react";
-import { Order, StaffMember, Measurement } from "@workspace/api-client-react";
+import { Order, StaffMember, Measurement, ProductionStage } from "@workspace/api-client-react";
 
 // ── Stage helpers ────────────────────────────────────────────────────────────
 const STAGE_ORDER = ["pending","in_progress","cutting","stitching","finishing","delivered"];
@@ -238,6 +241,193 @@ function FloorView({ order, onClose }: { order: Order; onClose: () => void }) {
   );
 }
 
+// ── Stage Logger Drawer ───────────────────────────────────────────────────────
+function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMember[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [now, setNow] = useState(new Date());
+  const [copied, setCopied] = useState(false);
+
+  const { data: stages = [], isLoading } = useGetOrderStages(order.id);
+  const { mutate: updateStage } = useUpdateOrderStage();
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["getOrderStages"] });
+    qc.invalidateQueries({ queryKey: ["getOrdersKanban"] });
+  };
+
+  const handleStart = (stageName: string) => {
+    updateStage({ id: order.id, data: { stageName, startedAt: new Date().toISOString() } }, { onSuccess: invalidate });
+  };
+  const handleDone = (stageName: string) => {
+    updateStage({ id: order.id, data: { stageName, completedAt: new Date().toISOString() } }, { onSuccess: invalidate });
+  };
+
+  const copyLink = () => {
+    const url = `${window.location.origin}/track/${order.orderNumber}`;
+    navigator.clipboard.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const elapsed = (startedAt: string | null | undefined, completedAt: string | null | undefined): string => {
+    if (!startedAt) return "";
+    const start = new Date(startedAt);
+    const end = completedAt ? new Date(completedAt) : now;
+    const ms = end.getTime() - start.getTime();
+    if (ms < 0) return "0m";
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  };
+
+  const stageCost = (stage: ProductionStage): number => {
+    if (!stage.startedAt) return 0;
+    const member = stage.assignedStaffId ? staff.find(s => s.id === stage.assignedStaffId) : null;
+    const rate = member?.hourlyRate ?? 0;
+    if (!rate) return 0;
+    const end = stage.completedAt ? new Date(stage.completedAt) : now;
+    return ((end.getTime() - new Date(stage.startedAt!).getTime()) / 3600000) * rate;
+  };
+
+  const totalCost = stages.reduce((sum, s) => sum + stageCost(s), 0);
+  const fmtTime = (iso: string | null | undefined) => iso ? format(new Date(iso), "h:mm a") : "";
+
+  const STAGE_DOT: Record<string, string> = {
+    completed: "bg-green-500",
+    in_progress: "bg-[#C8963E]",
+    pending: "bg-gray-200",
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex">
+      <div className="flex-1 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div className="w-[440px] bg-[#F8F6F3] h-full shadow-2xl flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="bg-[#1C2B4A] p-5 shrink-0">
+          <div className="flex items-start justify-between mb-3">
+            <div>
+              <p className="text-[11px] text-white/50 font-mono">{order.orderNumber}</p>
+              <p className="text-[18px] font-bold text-white mt-0.5">{order.garmentType}</p>
+              <p className="text-[13px] text-white/70">{order.customerName}</p>
+            </div>
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 transition-colors">
+              <X size={16} className="text-white" />
+            </button>
+          </div>
+          <button
+            onClick={copyLink}
+            className="flex items-center gap-2 w-full px-3 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-[12px] text-white/80 font-medium transition-colors"
+          >
+            {copied
+              ? <><CheckCircle2 size={13} className="text-green-400" /> Tracking link copied!</>
+              : <><Share2 size={13} /> Copy customer tracking link</>}
+          </button>
+        </div>
+
+        {/* Stage list */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest px-1">Production Stages</p>
+
+          {isLoading && (
+            <div className="flex items-center justify-center py-10">
+              <div className="w-6 h-6 border-2 border-[#C8963E] border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+
+          {stages.map(stage => {
+            const isActive = stage.status === "in_progress";
+            const isDone = stage.status === "completed";
+            const isPendingStage = stage.status === "pending";
+            const dur = elapsed(stage.startedAt, stage.completedAt);
+            const cost = stageCost(stage);
+
+            return (
+              <div
+                key={stage.id}
+                className={`bg-white rounded-xl border p-4 transition-all ${
+                  isActive ? "border-[#C8963E]/40 shadow-sm" : isDone ? "border-green-100" : "border-gray-100 opacity-70"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${STAGE_DOT[stage.status] ?? "bg-gray-200"} ${isActive ? "animate-pulse" : ""}`} />
+                    <span className="text-[13px] font-bold text-[#1C2B4A]">{stage.stageName}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isPendingStage && (
+                      <button
+                        onClick={() => handleStart(stage.stageName)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1C2B4A] text-white rounded-lg text-[11px] font-bold hover:bg-[#243659] transition-colors"
+                      >
+                        <Play size={10} fill="currentColor" /> Start
+                      </button>
+                    )}
+                    {isActive && (
+                      <button
+                        onClick={() => handleDone(stage.stageName)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500 text-white rounded-lg text-[11px] font-bold hover:bg-green-600 transition-colors"
+                      >
+                        <Square size={10} fill="currentColor" /> Done
+                      </button>
+                    )}
+                    {isDone && (
+                      <span className="flex items-center gap-1 text-[11px] text-green-600 font-semibold">
+                        <CheckCircle2 size={12} /> Done
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Time + cost info */}
+                {stage.startedAt && (
+                  <div className="mt-2.5 pt-2.5 border-t border-gray-50 space-y-1">
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-gray-500">
+                      <span><span className="text-gray-400">Started</span> {fmtTime(stage.startedAt)}</span>
+                      {stage.completedAt && <span><span className="text-gray-400">Done</span> {fmtTime(stage.completedAt)}</span>}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className={`flex items-center gap-1 text-[12px] font-bold ${isActive ? "text-[#C8963E]" : "text-gray-600"}`}>
+                        <Timer size={11} /> {dur}
+                      </span>
+                      {cost > 0 && (
+                        <span className="text-[12px] font-bold text-purple-600">
+                          ≈ ₹{Math.round(cost)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {!isLoading && stages.length === 0 && (
+            <div className="text-center py-8">
+              <p className="text-[12px] text-gray-400">No production stages recorded yet</p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer: cost summary */}
+        {totalCost > 0 && (
+          <div className="border-t border-gray-200 bg-white p-4 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] text-gray-500 font-medium">Estimated Production Cost</span>
+              <span className="text-[18px] font-black text-[#1C2B4A]">₹{Math.round(totalCost)}</span>
+            </div>
+            <p className="text-[10px] text-gray-400 mt-0.5">Based on logged time × hourly rates</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Stat card ────────────────────────────────────────────────────────────────
 function StatCard({ icon, label, count, color }: { icon: React.ReactNode; label: string; count: number; color: string }) {
   return (
@@ -254,10 +444,11 @@ function StatCard({ icon, label, count, color }: { icon: React.ReactNode; label:
 }
 
 // ── Order card (active queue) ─────────────────────────────────────────────────
-function ActiveOrderCard({ order, onFloor, onAdvance }: {
+function ActiveOrderCard({ order, onFloor, onAdvance, onLog }: {
   order: Order;
   onFloor: () => void;
   onAdvance: () => void;
+  onLog: () => void;
 }) {
   const overdue = isOverdue(order);
   const dueToday = isDueToday(order);
@@ -283,16 +474,24 @@ function ActiveOrderCard({ order, onFloor, onAdvance }: {
         </div>
       </div>
       <div className="flex flex-col gap-1.5 shrink-0">
-        <button
-          onClick={onFloor}
-          className="flex items-center gap-1 px-2.5 py-1.5 bg-[#1C2B4A]/5 text-[#1C2B4A] rounded-lg text-[11px] font-semibold hover:bg-[#1C2B4A]/10 transition-colors"
-        >
-          <Eye size={11} /> Floor
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={onFloor}
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-[#1C2B4A]/5 text-[#1C2B4A] rounded-lg text-[11px] font-semibold hover:bg-[#1C2B4A]/10 transition-colors"
+          >
+            <Eye size={11} /> Floor
+          </button>
+          <button
+            onClick={onLog}
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 text-purple-600 rounded-lg text-[11px] font-semibold hover:bg-purple-100 transition-colors"
+          >
+            <Timer size={11} /> Work Log
+          </button>
+        </div>
         {nextStage && (
           <button
             onClick={onAdvance}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-[#C8963E]/10 text-[#C8963E] rounded-lg text-[11px] font-semibold hover:bg-[#C8963E]/20 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-[#C8963E]/10 text-[#C8963E] rounded-lg text-[11px] font-semibold hover:bg-[#C8963E]/20 transition-colors w-full justify-center"
           >
             <ArrowRight size={11} /> {STAGE_LABELS[nextStage]}
           </button>
@@ -307,6 +506,7 @@ export default function TailorPage() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const [floorOrder, setFloorOrder] = useState<Order | null>(null);
+  const [stageLogOrder, setStageLogOrder] = useState<Order | null>(null);
   const [approved, setApproved] = useState<Set<number>>(new Set());
 
   const { data: kanban, isLoading } = useGetOrdersKanban();
@@ -450,6 +650,7 @@ export default function TailorPage() {
                             order={order}
                             onFloor={() => setFloorOrder(order)}
                             onAdvance={() => handleAdvance(order)}
+                            onLog={() => setStageLogOrder(order)}
                           />
                         ))}
                       </div>
@@ -647,6 +848,15 @@ export default function TailorPage() {
 
       {/* Floor View Drawer */}
       {floorOrder && <FloorView order={floorOrder} onClose={() => setFloorOrder(null)} />}
+
+      {/* Stage Logger Drawer */}
+      {stageLogOrder && (
+        <StageLogger
+          order={stageLogOrder}
+          staff={(staff as StaffMember[]) ?? []}
+          onClose={() => setStageLogOrder(null)}
+        />
+      )}
     </>
   );
 }

@@ -1712,6 +1712,10 @@ components:
           type: ["string", "null"]
         actualEndDate:
           type: ["string", "null"]
+        startedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
         assignedStaffId:
           type: ["integer", "null"]
         assignedStaffName:
@@ -1721,7 +1725,7 @@ components:
 
     ProductionStageUpdate:
       type: object
-      required: [stageName, status]
+      required: [stageName]
       properties:
         stageName:
           type: string
@@ -1730,6 +1734,10 @@ components:
         actualStartDate:
           type: string
         actualEndDate:
+          type: string
+        startedAt:
+          type: string
+        completedAt:
           type: string
         assignedStaffId:
           type: integer
@@ -2117,6 +2125,8 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
+        hourlyRate:
+          type: ["number", "null"]
         assignedOrdersCount:
           type: ["integer", "null"]
         completedOrdersCount:

@@ -403,10 +403,11 @@ router.get("/orders/:id/stages", async (req, res): Promise<void> => {
 router.patch("/orders/:id/stages", async (req, res): Promise<void> => {
   const { tenantId } = (req as unknown as AuthRequest).user;
   const orderId = parseInt(req.params["id"] ?? "");
-  const { stageName, status, plannedStartDate, plannedEndDate, actualStartDate, actualEndDate, assignedStaffId, notes } = req.body as {
+  const { stageName, status, plannedStartDate, plannedEndDate, actualStartDate, actualEndDate, startedAt, completedAt, assignedStaffId, notes } = req.body as {
     stageName: string; status?: string;
     plannedStartDate?: string; plannedEndDate?: string;
     actualStartDate?: string; actualEndDate?: string;
+    startedAt?: string; completedAt?: string;
     assignedStaffId?: number; notes?: string;
   };
 
@@ -418,12 +419,17 @@ router.patch("/orders/:id/stages", async (req, res): Promise<void> => {
   });
   if (!stage) { res.status(404).json({ error: "Stage not found" }); return; }
 
+  // Derive status from timestamps when not explicitly provided
+  const derivedStatus = status ?? (completedAt ? "completed" : startedAt ? "in_progress" : undefined);
+
   const [updated] = await db.update(productionStagesTable).set({
-    ...(status !== undefined ? { status } : {}),
+    ...(derivedStatus !== undefined ? { status: derivedStatus } : {}),
     ...(plannedStartDate !== undefined ? { plannedStartDate } : {}),
     ...(plannedEndDate !== undefined ? { plannedEndDate } : {}),
     ...(actualStartDate !== undefined ? { actualStartDate } : {}),
     ...(actualEndDate !== undefined ? { actualEndDate } : {}),
+    ...(startedAt !== undefined ? { startedAt: new Date(startedAt) } : {}),
+    ...(completedAt !== undefined ? { completedAt: new Date(completedAt) } : {}),
     ...(assignedStaffId !== undefined ? { assignedStaffId } : {}),
     ...(notes !== undefined ? { notes } : {}),
   }).where(eq(productionStagesTable.id, stage.id)).returning();

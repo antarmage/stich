@@ -8,9 +8,11 @@
 
 export interface ProductionStageUpdate {
   stageName: string;
-  status: string;
+  status?: string;
   actualStartDate?: string;
   actualEndDate?: string;
+  startedAt?: string;
+  completedAt?: string;
   assignedStaffId?: number;
   notes?: string;
 }
