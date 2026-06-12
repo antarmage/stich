@@ -6,8 +6,9 @@ import {
   Scissors, Clock, AlertTriangle, CheckCircle2, Ruler,
   ChevronRight, X, ArrowRight, Star, ClipboardCheck,
   Flame, Calendar, Eye, Package, AlertCircle, Layers, ZapOff,
-  Share2, Play, Square, Timer,
+  Share2, Play, Square, Timer, Printer,
 } from "lucide-react";
+import { PrintTag } from "@/components/PrintTag";
 import {
   useGetOrdersKanban,
   useListStaff,
@@ -246,6 +247,7 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
   const qc = useQueryClient();
   const [now, setNow] = useState(new Date());
   const [copied, setCopied] = useState(false);
+  const [showPrintTag, setShowPrintTag] = useState(false);
 
   const { data: stages = [], isLoading } = useGetOrderStages(order.id);
   const { mutate: updateStage } = useUpdateOrderStage();
@@ -319,14 +321,22 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
               <X size={16} className="text-white" />
             </button>
           </div>
-          <button
-            onClick={copyLink}
-            className="flex items-center gap-2 w-full px-3 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-[12px] text-white/80 font-medium transition-colors"
-          >
-            {copied
-              ? <><CheckCircle2 size={13} className="text-green-400" /> Tracking link copied!</>
-              : <><Share2 size={13} /> Copy customer tracking link</>}
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={copyLink}
+              className="flex items-center gap-2 flex-1 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-[12px] text-white/80 font-medium transition-colors"
+            >
+              {copied
+                ? <><CheckCircle2 size={13} className="text-green-400" /> Copied!</>
+                : <><Share2 size={13} /> Tracking link</>}
+            </button>
+            <button
+              onClick={() => setShowPrintTag(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-[12px] text-white/80 font-medium transition-colors"
+            >
+              <Printer size={13} /> Print Tag
+            </button>
+          </div>
         </div>
 
         {/* Stage list */}
@@ -417,13 +427,17 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
         {totalCost > 0 && (
           <div className="border-t border-gray-200 bg-white p-4 shrink-0">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] text-gray-500 font-medium">Estimated Production Cost</span>
+              <span className="text-[12px] text-gray-500 font-medium">Actual Production Cost So Far</span>
               <span className="text-[18px] font-black text-[#1C2B4A]">₹{Math.round(totalCost)}</span>
             </div>
-            <p className="text-[10px] text-gray-400 mt-0.5">Based on logged time × hourly rates</p>
+            <p className="text-[10px] text-gray-400 mt-0.5">Logged time × hourly rates</p>
           </div>
         )}
       </div>
+
+      {showPrintTag && (
+        <PrintTag order={order} onClose={() => setShowPrintTag(false)} />
+      )}
     </div>
   );
 }

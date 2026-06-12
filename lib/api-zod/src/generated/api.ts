@@ -1319,7 +1319,8 @@ export const UpdateStaffBody = zod.object({
   "role": zod.string().optional(),
   "phone": zod.string().optional(),
   "email": zod.string().optional(),
-  "isActive": zod.boolean().optional()
+  "isActive": zod.boolean().optional(),
+  "hourlyRate": zod.number().optional()
 })
 
 export const UpdateStaffResponse = zod.object({

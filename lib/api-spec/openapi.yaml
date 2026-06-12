@@ -2160,6 +2160,8 @@ components:
           type: string
         isActive:
           type: boolean
+        hourlyRate:
+          type: number
 
     StaffPerformance:
       type: object

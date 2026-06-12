@@ -769,6 +769,25 @@ function DeliveryStep({ draft, setDraft, onNext, onBack }: {
 
 // ─── Step 5: Payment ──────────────────────────────────────────────────────────
 
+// Standard total worker-hours per garment type (boutique estimates)
+const GARMENT_TOTAL_HOURS: Record<string, number> = {
+  "Saree Blouse": 6.5,
+  "Lehenga": 19,
+  "Kurti": 5.5,
+  "Gown": 14,
+  "Shirt": 5.5,
+  "Other": 9,
+};
+
+// Key stage breakdown (subset of ALL_STAGES for display)
+const COST_STAGES = [
+  { name: "Cutting",    pct: 0.12 },
+  { name: "Stitching",  pct: 0.25 },
+  { name: "Embroidery", pct: 0.18 },
+  { name: "Finishing",  pct: 0.08 },
+  { name: "Other work", pct: 0.37 },
+];
+
 function PaymentStep({ draft, setDraft, onNext, onBack }: {
   draft: Draft; setDraft: React.Dispatch<React.SetStateAction<Draft>>; onNext: () => void; onBack: () => void;
 }) {
@@ -778,6 +797,16 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
   const pct     = total > 0 ? Math.round((advance / total) * 100) : 0;
 
   const { data: pricingRules } = useListPricingRules();
+  const { data: staffList } = useListStaff();
+  const activeStaffWithRate = (staffList ?? []).filter(
+    s => (s.isActive ?? true) && (s.hourlyRate ?? 0) > 0
+  );
+  const avgRate = activeStaffWithRate.length > 0
+    ? activeStaffWithRate.reduce((sum, s) => sum + (s.hourlyRate ?? 0), 0) / activeStaffWithRate.length
+    : 0;
+  const totalHours = GARMENT_TOTAL_HOURS[draft.garmentType] ?? 9;
+  const estimatedFloor = avgRate > 0 ? Math.round(totalHours * avgRate) : 0;
+  const isBelowFloor = estimatedFloor > 0 && total > 0 && total < estimatedFloor;
   const suggestedPrice = pricingRules?.find(
     r => r.garmentType === draft.garmentType && r.orderType === draft.orderType && r.basePrice > 0
   )?.basePrice ?? null;
@@ -917,6 +946,47 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
             </div>
           </div>
         </div>
+
+        {/* Production Cost Floor — setup prompt when no rates set */}
+        {avgRate === 0 && draft.garmentType && (
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Clock size={12} className="text-gray-400" />
+              <p className="text-[12px] font-bold text-gray-500">Production Cost Floor</p>
+            </div>
+            <p className="text-[11px] text-gray-400 leading-relaxed">
+              Set hourly rates for your workers in <strong className="text-[#1C2B4A]">Staff</strong> to see the minimum cost floor for this garment.
+            </p>
+          </div>
+        )}
+
+        {/* Production Cost Floor */}
+        {estimatedFloor > 0 && (
+          <div className={`rounded-xl border shadow-sm p-4 ${isBelowFloor ? "border-red-300 bg-red-50" : "border-amber-200 bg-amber-50"}`}>
+            <div className="flex items-center gap-1.5 mb-2">
+              <Clock size={12} className={isBelowFloor ? "text-red-500" : "text-amber-600"} />
+              <p className={`text-[12px] font-bold ${isBelowFloor ? "text-red-700" : "text-amber-800"}`}>
+                {isBelowFloor ? "⚠ Below Cost Floor!" : "Production Cost Floor"}
+              </p>
+            </div>
+            <p className={`text-[22px] font-black mb-2 ${isBelowFloor ? "text-red-700" : "text-amber-900"}`}>
+              ₹{estimatedFloor.toLocaleString("en-IN")}
+            </p>
+            <div className="space-y-1 mb-2">
+              {COST_STAGES.map(s => (
+                <div key={s.name} className="flex justify-between text-[11px]">
+                  <span className="text-amber-700/70">{s.name}</span>
+                  <span className="font-medium text-amber-900">₹{Math.round(totalHours * s.pct * avgRate).toLocaleString("en-IN")}</span>
+                </div>
+              ))}
+            </div>
+            <div className={`border-t pt-2 mt-1 text-[10px] ${isBelowFloor ? "border-red-200 text-red-600" : "border-amber-200 text-amber-700"}`}>
+              {isBelowFloor
+                ? `Don't go below ₹${estimatedFloor.toLocaleString("en-IN")} — you'll be at a loss`
+                : `Don't offer discounts below this floor · ${totalHours}h × ₹${Math.round(avgRate)}/hr avg`}
+            </div>
+          </div>
+        )}
 
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
           <p className="text-[13px] font-bold text-[#1C2B4A] mb-3">Payment History</p>

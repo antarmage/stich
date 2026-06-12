@@ -12,4 +12,5 @@ export interface StaffUpdate {
   phone?: string;
   email?: string;
   isActive?: boolean;
+  hourlyRate?: number;
 }
