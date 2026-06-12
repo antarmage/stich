@@ -2125,6 +2125,8 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
+        monthlySalary:
+          type: ["number", "null"]
         hourlyRate:
           type: ["number", "null"]
         assignedOrdersCount:
@@ -2160,6 +2162,8 @@ components:
           type: string
         isActive:
           type: boolean
+        monthlySalary:
+          type: number
         hourlyRate:
           type: number
 

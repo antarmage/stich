@@ -799,10 +799,16 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
   const { data: pricingRules } = useListPricingRules();
   const { data: staffList } = useListStaff();
   const activeStaffWithRate = (staffList ?? []).filter(
-    s => (s.isActive ?? true) && (s.hourlyRate ?? 0) > 0
+    s => (s.isActive ?? true) && ((s.monthlySalary ?? 0) > 0 || (s.hourlyRate ?? 0) > 0)
   );
   const avgRate = activeStaffWithRate.length > 0
-    ? activeStaffWithRate.reduce((sum, s) => sum + (s.hourlyRate ?? 0), 0) / activeStaffWithRate.length
+    ? activeStaffWithRate.reduce((sum, s) => {
+        const rate = (s.monthlySalary ?? 0) > 0 ? (s.monthlySalary ?? 0) / 208 : (s.hourlyRate ?? 0);
+        return sum + rate;
+      }, 0) / activeStaffWithRate.length
+    : 0;
+  const avgMonthlySalary = activeStaffWithRate.length > 0
+    ? activeStaffWithRate.reduce((sum, s) => sum + (s.monthlySalary ?? 0), 0) / activeStaffWithRate.length
     : 0;
   const totalHours = GARMENT_TOTAL_HOURS[draft.garmentType] ?? 9;
   const estimatedFloor = avgRate > 0 ? Math.round(totalHours * avgRate) : 0;
@@ -983,7 +989,7 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
             <div className={`border-t pt-2 mt-1 text-[10px] ${isBelowFloor ? "border-red-200 text-red-600" : "border-amber-200 text-amber-700"}`}>
               {isBelowFloor
                 ? `Don't go below ₹${estimatedFloor.toLocaleString("en-IN")} — you'll be at a loss`
-                : `Don't offer discounts below this floor · ${totalHours}h × ₹${Math.round(avgRate)}/hr avg`}
+                : `Don't discount below this floor · ${totalHours}h labor · avg salary ₹${Math.round(avgMonthlySalary).toLocaleString("en-IN")}/mo`}
             </div>
           </div>
         )}

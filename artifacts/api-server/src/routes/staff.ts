@@ -101,14 +101,17 @@ router.patch("/staff/:id", async (req, res): Promise<void> => {
   const existing = await db.query.staffTable.findFirst({ where: and(eq(staffTable.id, id), eq(staffTable.tenantId, tenantId)) });
   if (!existing) { res.status(404).json({ error: "Not found" }); return; }
 
-  const { name, role, phone, email, isActive, hourlyRate } = req.body as Partial<typeof staffTable.$inferInsert>;
+  const HOURS_PER_MONTH = 208; // 26 working days × 8 hours
+  const { name, role, phone, email, isActive, monthlySalary, hourlyRate } = req.body as Partial<typeof staffTable.$inferInsert>;
+  const derivedHourlyRate = monthlySalary !== undefined && monthlySalary > 0 ? monthlySalary / HOURS_PER_MONTH : hourlyRate;
   const [s] = await db.update(staffTable).set({
     ...(name ? { name } : {}),
     ...(role ? { role } : {}),
     ...(phone ? { phone } : {}),
     ...(email !== undefined ? { email } : {}),
     ...(isActive !== undefined ? { isActive } : {}),
-    ...(hourlyRate !== undefined ? { hourlyRate } : {}),
+    ...(monthlySalary !== undefined ? { monthlySalary } : {}),
+    ...(derivedHourlyRate !== undefined ? { hourlyRate: derivedHourlyRate } : {}),
   }).where(eq(staffTable.id, id)).returning();
   res.json(fmt({ ...s, assignedOrdersCount: null, completedOrdersCount: null }));
 });

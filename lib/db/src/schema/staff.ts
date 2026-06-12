@@ -9,6 +9,7 @@ export const staffTable = pgTable("staff", {
   email: text("email"),
   passwordHash: text("password_hash"),
   isActive: boolean("is_active").notNull().default(true),
+  monthlySalary: doublePrecision("monthly_salary").default(0),
   hourlyRate: doublePrecision("hourly_rate").default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

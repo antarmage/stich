@@ -15,6 +15,8 @@ export interface StaffMember {
   email?: string | null;
   isActive: boolean;
   /** @nullable */
+  monthlySalary?: number | null;
+  /** @nullable */
   hourlyRate?: number | null;
   /** @nullable */
   assignedOrdersCount?: number | null;

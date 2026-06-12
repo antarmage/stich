@@ -1267,6 +1267,7 @@ export const ListStaffResponseItem = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "monthlySalary": zod.number().nullish(),
   "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),
@@ -1300,6 +1301,7 @@ export const GetStaffResponse = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "monthlySalary": zod.number().nullish(),
   "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),
@@ -1320,6 +1322,7 @@ export const UpdateStaffBody = zod.object({
   "phone": zod.string().optional(),
   "email": zod.string().optional(),
   "isActive": zod.boolean().optional(),
+  "monthlySalary": zod.number().optional(),
   "hourlyRate": zod.number().optional()
 })
 
@@ -1330,6 +1333,7 @@ export const UpdateStaffResponse = zod.object({
   "phone": zod.string(),
   "email": zod.string().nullish(),
   "isActive": zod.boolean(),
+  "monthlySalary": zod.number().nullish(),
   "hourlyRate": zod.number().nullish(),
   "assignedOrdersCount": zod.number().nullish(),
   "completedOrdersCount": zod.number().nullish(),

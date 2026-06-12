@@ -50,11 +50,12 @@ function StaffDetail({ member }: { member: StaffMember }) {
   const { data: perf } = useGetStaffPerformance(member.id);
   const { mutate: update } = useUpdateStaff();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: member.name, role: member.role, phone: member.phone, email: member.email ?? "", isActive: member.isActive });
+  const [form, setForm] = useState({ name: member.name, role: member.role, phone: member.phone, email: member.email ?? "", isActive: member.isActive, monthlySalary: String(member.monthlySalary ?? "") });
 
   const handleSave = () => {
+    const salary = parseFloat(form.monthlySalary) || 0;
     update(
-      { id: member.id, data: { name: form.name, role: form.role, phone: form.phone, email: form.email || undefined, isActive: form.isActive } },
+      { id: member.id, data: { name: form.name, role: form.role, phone: form.phone, email: form.email || undefined, isActive: form.isActive, ...(salary > 0 ? { monthlySalary: salary } : {}) } },
       {
         onSuccess: () => {
           qc.invalidateQueries({ queryKey: getListStaffQueryKey() });
@@ -86,6 +87,13 @@ function StaffDetail({ member }: { member: StaffMember }) {
           <p className="text-xs text-muted-foreground">Completed</p>
           <p className="text-xl font-bold text-foreground">{member.completedOrdersCount ?? 0}</p>
         </div>
+        {(member.monthlySalary ?? 0) > 0 && (
+          <div className="col-span-2 bg-amber-50 border border-amber-100 rounded-lg p-3">
+            <p className="text-xs text-amber-700">Monthly Salary</p>
+            <p className="text-xl font-bold text-amber-900">₹{(member.monthlySalary ?? 0).toLocaleString("en-IN")}</p>
+            <p className="text-[11px] text-amber-600 mt-0.5">≈ ₹{Math.round((member.monthlySalary ?? 0) / 208)}/hr effective rate</p>
+          </div>
+        )}
       </div>
 
       {perf && (
@@ -148,6 +156,21 @@ function StaffDetail({ member }: { member: StaffMember }) {
               <Label>Email</Label>
               <Input type="email" value={form.email} onChange={set("email")} />
             </div>
+            <div className="space-y-1.5">
+              <Label>Monthly Salary (₹)</Label>
+              <div className="relative">
+                <Input
+                  type="number" min="0" placeholder="e.g. 20000"
+                  value={form.monthlySalary}
+                  onChange={e => setForm(p => ({ ...p, monthlySalary: e.target.value }))}
+                />
+                {parseFloat(form.monthlySalary) > 0 && (
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    ≈ ₹{Math.round(parseFloat(form.monthlySalary) / 208)}/hr effective (26 days × 8 hrs)
+                  </p>
+                )}
+              </div>
+            </div>
             <div className="flex items-center gap-3">
               <Switch
                 checked={form.isActive}
@@ -170,9 +193,10 @@ export default function StaffPage() {
   const qc = useQueryClient();
   const { data: staff, isLoading } = useListStaff();
   const { mutate: createStaff, isPending: creating } = useCreateStaff();
+  const { mutate: update } = useUpdateStaff();
   const [selected, setSelected] = useState<StaffMember | null>(null);
   const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({ name: "", role: "tailor", phone: "", email: "" });
+  const [form, setForm] = useState({ name: "", role: "tailor", phone: "", email: "", monthlySalary: "" });
 
   const set = (f: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(p => ({ ...p, [f]: e.target.value }));
@@ -186,7 +210,11 @@ export default function StaffPage() {
           qc.invalidateQueries({ queryKey: getListStaffQueryKey() });
           setShowNew(false);
           setSelected(s);
-          setForm({ name: "", role: "tailor", phone: "", email: "" });
+          const salary = parseFloat(form.monthlySalary) || 0;
+          if (salary > 0) {
+            update({ id: s.id, data: { monthlySalary: salary } }, { onSuccess: () => qc.invalidateQueries({ queryKey: getListStaffQueryKey() }) });
+          }
+          setForm({ name: "", role: "tailor", phone: "", email: "", monthlySalary: "" });
         },
       }
     );
@@ -278,6 +306,13 @@ export default function StaffPage() {
             <div className="space-y-1.5">
               <Label>Email</Label>
               <Input type="email" placeholder="rajan@shop.com" value={form.email} onChange={set("email")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Monthly Salary (₹)</Label>
+              <Input type="number" min="0" placeholder="e.g. 20000" value={form.monthlySalary} onChange={set("monthlySalary")} />
+              {parseFloat(form.monthlySalary) > 0 && (
+                <p className="text-[11px] text-muted-foreground mt-1">≈ ₹{Math.round(parseFloat(form.monthlySalary) / 208)}/hr effective</p>
+              )}
             </div>
           </div>
           <DialogFooter>
