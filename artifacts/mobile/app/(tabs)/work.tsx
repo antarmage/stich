@@ -178,7 +178,7 @@ export default function WorkScreen() {
   const isTailor       = !isOwner && !isReceptionist;
 
   const topPad    = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 80 : insets.bottom + 80;
+  const bottomPad = Platform.OS === "web" ? 24 : insets.bottom + 80;
 
   const { data, isLoading, refetch, isRefetching } = useListOrders({
     limit: 200,
@@ -347,6 +347,7 @@ export default function WorkScreen() {
         </View>
       ) : (
         <SectionList<Order, Section>
+          style={{ flex: 1 }}
           sections={sections}
           keyExtractor={(item) => String(item.id)}
           renderSectionHeader={({ section }) => (
