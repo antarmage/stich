@@ -11,8 +11,11 @@ export default function Index() {
   if (token) {
     const isOwner = user?.role === "owner";
     const isReceptionist = user?.role === "receptionist";
-    const isTailor = !isOwner && !isReceptionist;
-    return <Redirect href={isTailor ? "/(tabs)/scan" : "/(tabs)"} />;
+    const isEmbroidery = user?.role === "embroidery";
+    const isTailor = !isOwner && !isReceptionist && !isEmbroidery;
+    if (isEmbroidery) return <Redirect href="/(tabs)/embroidery-home" />;
+    if (isTailor) return <Redirect href="/(tabs)/scan" />;
+    return <Redirect href="/(tabs)" />;
   }
 
   return <Redirect href="/(auth)/login" />;

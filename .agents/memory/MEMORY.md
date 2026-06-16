@@ -4,3 +4,4 @@
 - [Feather icon type cast](feather-icon-cast.md) — use `React.ComponentProps<typeof Feather>["name"]` not `Parameters<typeof Feather>[0]["name"]` — Feather is a class component, not a plain function
 - [Expo router path trailing slash](expo-router-trailing-slash.md) — `"/(tabs)/"` is invalid in typed expo-router; use `"/(tabs)"` without trailing slash
 - [API schema field names](api-schema-fields.md) — actual schema field names differ from intuitive names; always grep api.schemas.ts before using field names
+- [Role-based tab layout pattern](role-tab-layout.md) — how new specialist roles (tailor, embroidery, …) get their own TabLayout + hidden screens in all other layouts

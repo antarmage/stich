@@ -15,8 +15,9 @@ function useRoleFlags() {
   const { user } = useAuth();
   const isOwner = user?.role === "owner";
   const isReceptionist = user?.role === "receptionist";
-  const isTailor = !isOwner && !isReceptionist;
-  return { isOwner, isReceptionist, isTailor };
+  const isEmbroidery = user?.role === "embroidery";
+  const isTailor = !isOwner && !isReceptionist && !isEmbroidery;
+  return { isOwner, isReceptionist, isTailor, isEmbroidery };
 }
 
 function TailorTabLayout() {
@@ -102,12 +103,111 @@ function TailorTabLayout() {
         }}
       />
       {/* Hide all other tabs */}
-      <Tabs.Screen name="index"     options={{ href: null }} />
-      <Tabs.Screen name="orders"    options={{ href: null }} />
-      <Tabs.Screen name="customers" options={{ href: null }} />
-      <Tabs.Screen name="invoices"  options={{ href: null }} />
-      <Tabs.Screen name="staff"     options={{ href: null }} />
-      <Tabs.Screen name="settings"  options={{ href: null }} />
+      <Tabs.Screen name="index"           options={{ href: null }} />
+      <Tabs.Screen name="orders"          options={{ href: null }} />
+      <Tabs.Screen name="customers"       options={{ href: null }} />
+      <Tabs.Screen name="invoices"        options={{ href: null }} />
+      <Tabs.Screen name="staff"           options={{ href: null }} />
+      <Tabs.Screen name="settings"        options={{ href: null }} />
+      <Tabs.Screen name="embroidery-home" options={{ href: null }} />
+      <Tabs.Screen name="embroidery-work" options={{ href: null }} />
+    </Tabs>
+  );
+}
+
+function EmbroideryTabLayout() {
+  const colors = useColors();
+  const colorScheme = useColorScheme();
+  const safeAreaInsets = useSafeAreaInsets();
+  const isDark = colorScheme === "dark";
+  const isIOS = Platform.OS === "ios";
+  const isWeb = Platform.OS === "web";
+
+  const GOLD = "#C8963E";
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: GOLD,
+        tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarStyle: {
+          ...(isWeb ? {} : { position: "absolute" }),
+          backgroundColor: isIOS ? "transparent" : colors.background,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          elevation: 0,
+          paddingBottom: isWeb ? 0 : safeAreaInsets.bottom,
+          ...(isWeb ? { height: 64 } : {}),
+        },
+        tabBarBackground: () =>
+          isIOS ? (
+            <BlurView
+              intensity={100}
+              tint={isDark ? "dark" : "light"}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null,
+      }}
+    >
+      {/* Embroidery: Home | My Work | History | Profile */}
+      <Tabs.Screen
+        name="embroidery-home"
+        options={{
+          title: "Home",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="house" tintColor={color} size={24} />
+            ) : (
+              <Feather name="home" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="embroidery-work"
+        options={{
+          title: "My Work",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="scissors" tintColor={color} size={24} />
+            ) : (
+              <Feather name="scissors" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: "History",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="clock" tintColor={color} size={24} />
+            ) : (
+              <Feather name="clock" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="person.circle" tintColor={color} size={24} />
+            ) : (
+              <Feather name="user" size={22} color={color} />
+            ),
+        }}
+      />
+      {/* Hide all other tabs */}
+      <Tabs.Screen name="scan"          options={{ href: null }} />
+      <Tabs.Screen name="work"          options={{ href: null }} />
+      <Tabs.Screen name="index"         options={{ href: null }} />
+      <Tabs.Screen name="orders"        options={{ href: null }} />
+      <Tabs.Screen name="customers"     options={{ href: null }} />
+      <Tabs.Screen name="invoices"      options={{ href: null }} />
+      <Tabs.Screen name="staff"         options={{ href: null }} />
+      <Tabs.Screen name="settings"      options={{ href: null }} />
     </Tabs>
   );
 }
@@ -239,20 +339,23 @@ function OwnerTabLayout() {
             ),
         }}
       />
-      {/* Hidden — accessible via More screen */}
-      <Tabs.Screen name="invoices" options={{ href: null }} />
-      <Tabs.Screen name="staff"    options={{ href: null }} />
-      <Tabs.Screen name="scan"     options={{ href: null }} />
-      <Tabs.Screen name="settings" options={{ href: null }} />
+      {/* Hidden — accessible via More screen or other roles */}
+      <Tabs.Screen name="invoices"        options={{ href: null }} />
+      <Tabs.Screen name="staff"           options={{ href: null }} />
+      <Tabs.Screen name="scan"            options={{ href: null }} />
+      <Tabs.Screen name="settings"        options={{ href: null }} />
+      <Tabs.Screen name="history"         options={{ href: null }} />
+      <Tabs.Screen name="embroidery-home" options={{ href: null }} />
+      <Tabs.Screen name="embroidery-work" options={{ href: null }} />
     </Tabs>
   );
 }
 
 export default function TabLayout() {
-  const { token, isLoaded, user } = useAuth();
+  const { token, isLoaded } = useAuth();
   const router = useRouter();
   const colors = useColors();
-  const { isTailor } = useRoleFlags();
+  const { isTailor, isEmbroidery } = useRoleFlags();
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -263,6 +366,10 @@ export default function TabLayout() {
 
   if (!isLoaded || !token) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  }
+
+  if (isEmbroidery) {
+    return <EmbroideryTabLayout />;
   }
 
   if (isTailor) {
