@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState, FAB, FilterChip, LoadingState, StatusBadge } from "@/components/UI";
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
 const ORDER_FILTERS = [
@@ -35,10 +36,18 @@ export default function OrdersScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
 
-  const { data, isLoading, refetch, isRefetching } = useListOrders({ limit: 100 });
+  const isOwner = user?.role === "owner";
+  const isReceptionist = user?.role === "receptionist";
+  const isTailor = !isOwner && !isReceptionist;
+
+  const { data, isLoading, refetch, isRefetching } = useListOrders({
+    limit: 100,
+    ...(isTailor && user?.id ? { assignedStaffId: user.id } : {}),
+  });
 
   const allOrders = data?.data ?? [];
   const filteredOrders = statusFilter
@@ -157,7 +166,9 @@ export default function OrdersScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Orders</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>
+          {isTailor ? "My Work" : "Orders"}
+        </Text>
         <View style={styles.headerRight}>
           <Text style={[styles.count, { color: colors.mutedForeground }]}>
             {data?.total ?? 0}
@@ -231,7 +242,7 @@ export default function OrdersScreen() {
         />
       )}
 
-      <FAB onPress={() => router.push("/orders/new")} />
+      {!isTailor && <FAB onPress={() => router.push("/orders/new")} />}
     </View>
   );
 }

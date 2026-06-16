@@ -3,6 +3,7 @@ import {
   useGetDashboardSummary,
   useGetOrdersAtRisk,
   useGetRecentActivity,
+  useListOrders,
 } from "@workspace/api-client-react";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -27,6 +28,10 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { user } = useAuth();
 
+  const isOwner = user?.role === "owner";
+  const isReceptionist = user?.role === "receptionist";
+  const isTailor = !isOwner && !isReceptionist;
+
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -45,11 +50,20 @@ export default function DashboardScreen() {
     refetch: refetchActivity,
   } = useGetRecentActivity();
 
-  const refreshing = summaryLoading || riskLoading || activityLoading;
+  const {
+    data: myOrdersData,
+    isLoading: myOrdersLoading,
+    refetch: refetchMyOrders,
+  } = useListOrders(
+    isTailor && user?.id ? { limit: 50, assignedStaffId: user.id } : { limit: 0 }
+  );
+
+  const refreshing = summaryLoading || riskLoading || activityLoading || myOrdersLoading;
   const onRefresh = () => {
     void refetchSummary();
     void refetchRisk();
     void refetchActivity();
+    if (isTailor) void refetchMyOrders();
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -60,6 +74,154 @@ export default function DashboardScreen() {
     if (v >= 1000) return `₹${(v / 1000).toFixed(1)}K`;
     return `₹${v}`;
   };
+
+  const myOrders = myOrdersData?.data ?? [];
+  const myActive = myOrders.filter(o => !["delivered", "cancelled"].includes(o.status));
+  const myOverdue = myActive.filter(o => o.promisedDeliveryDate && new Date(o.promisedDeliveryDate) < new Date());
+  const myDueToday = myActive.filter(o => {
+    if (!o.promisedDeliveryDate) return false;
+    const d = new Date(o.promisedDeliveryDate);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  });
+
+  const STAGE_COLORS: Record<string, string> = {
+    pending: "#9CA3AF", received: "#9CA3AF",
+    in_progress: "#3B82F6", cutting: "#F59E0B",
+    stitching: "#8B5CF6", finishing: "#C8963E",
+    delivered: "#10B981",
+  };
+
+  if (isTailor) {
+    return (
+      <ScrollView
+        style={[styles.root, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.content, { paddingTop: topPad + 16 }]}
+        refreshControl={<RefreshControl refreshing={myOrdersLoading} onRefresh={onRefresh} tintColor={colors.primary} />}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={[styles.greeting, { color: colors.mutedForeground }]}>Logged in as</Text>
+            <Text style={[styles.shopName, { color: colors.foreground }]}>{user?.name ?? "Tailor"}</Text>
+            <Text style={[styles.roleTag, { color: colors.accent }]}>{user?.role}</Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/(tabs)/settings")}
+            style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
+          >
+            <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+              {(user?.name ?? "U").charAt(0).toUpperCase()}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* My quick stats */}
+        <View style={styles.statsGrid}>
+          <StatCard
+            label="Assigned"
+            value={myActive.length}
+            icon="scissors"
+            color={colors.primary}
+            onPress={() => router.push("/(tabs)/orders")}
+          />
+          <StatCard
+            label="Overdue"
+            value={myOverdue.length}
+            icon="alert-circle"
+            color={myOverdue.length > 0 ? "#DC2626" : colors.mutedForeground}
+            onPress={() => router.push("/(tabs)/orders")}
+          />
+        </View>
+
+        {/* Due today banner */}
+        {myDueToday.length > 0 && (
+          <Pressable
+            onPress={() => router.push("/(tabs)/orders")}
+            style={[styles.overdueBanner, { backgroundColor: "#FEF3C7", borderRadius: colors.radius, marginTop: 10 }]}
+          >
+            <Feather name="clock" size={16} color="#92400E" />
+            <Text style={[styles.overdueText, { color: "#92400E" }]}>
+              {myDueToday.length} order{myDueToday.length !== 1 ? "s" : ""} due today
+            </Text>
+            <Feather name="chevron-right" size={14} color="#92400E" />
+          </Pressable>
+        )}
+
+        {/* Overdue banner */}
+        {myOverdue.length > 0 && (
+          <Pressable
+            onPress={() => router.push("/(tabs)/orders")}
+            style={[styles.overdueBanner, { backgroundColor: "#FEE2E2", borderRadius: colors.radius, marginTop: 8 }]}
+          >
+            <Feather name="alert-circle" size={16} color="#B91C1C" />
+            <Text style={styles.overdueText}>
+              {myOverdue.length} order{myOverdue.length !== 1 ? "s" : ""} overdue
+            </Text>
+            <Feather name="chevron-right" size={14} color="#B91C1C" />
+          </Pressable>
+        )}
+
+        {/* My work queue */}
+        <View style={styles.section}>
+          <SectionHeader
+            title="My Work Queue"
+            action={
+              <Pressable onPress={() => router.push("/(tabs)/orders")}>
+                <Text style={[styles.seeAll, { color: colors.accent }]}>See all</Text>
+              </Pressable>
+            }
+          />
+          {myOrdersLoading ? (
+            <LoadingState />
+          ) : myActive.length === 0 ? (
+            <EmptyState icon="check-circle" title="All caught up!" message="No active orders assigned to you" />
+          ) : (
+            myActive.slice(0, 8).map((order) => {
+              const isOverdue = order.promisedDeliveryDate && new Date(order.promisedDeliveryDate) < new Date();
+              const stageColor = STAGE_COLORS[order.status] ?? "#9CA3AF";
+              return (
+                <Pressable
+                  key={order.id}
+                  onPress={() => router.push(`/orders/${order.id}`)}
+                  style={({ pressed }) => [
+                    styles.riskCard,
+                    {
+                      backgroundColor: colors.card,
+                      borderColor: isOverdue ? "#FCA5A5" : colors.border,
+                      borderRadius: colors.radius,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <View style={styles.riskTop}>
+                    <Text style={[styles.riskOrder, { color: colors.foreground }]}>
+                      {order.garmentType}
+                    </Text>
+                    <View style={[styles.stagePill, { backgroundColor: stageColor + "22" }]}>
+                      <View style={[styles.stageDot, { backgroundColor: stageColor }]} />
+                      <Text style={[styles.stageText, { color: stageColor }]}>
+                        {order.status.replace("_", " ")}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.riskCustomer, { color: colors.mutedForeground }]}>
+                    {order.customerName} · {order.orderNumber}
+                  </Text>
+                  {order.promisedDeliveryDate && (
+                    <Text style={[styles.riskDate, { color: isOverdue ? "#DC2626" : colors.mutedForeground }]}>
+                      {isOverdue ? "⚠ " : ""}Due {new Date(order.promisedDeliveryDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -250,6 +412,13 @@ const styles = StyleSheet.create({
   },
   greeting: { fontSize: 13, fontFamily: "Inter_400Regular" },
   shopName: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
+  roleTag: { fontSize: 12, fontFamily: "Inter_500Medium", textTransform: "capitalize", marginTop: 2 },
+  stagePill: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20,
+  },
+  stageDot: { width: 6, height: 6, borderRadius: 3 },
+  stageText: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "capitalize" },
   avatarBtn: {
     width: 40,
     height: 40,

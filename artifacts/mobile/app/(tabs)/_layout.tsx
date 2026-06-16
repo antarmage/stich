@@ -11,7 +11,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
+function useRoleFlags() {
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
+  const isReceptionist = user?.role === "receptionist";
+  const isTailor = !isOwner && !isReceptionist;
+  return { isOwner, isReceptionist, isTailor };
+}
+
 function NativeTabLayout() {
+  const { isOwner, isReceptionist } = useRoleFlags();
+  const showCustomers = isOwner || isReceptionist;
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
@@ -22,18 +32,24 @@ function NativeTabLayout() {
         <Icon sf={{ default: "list.clipboard", selected: "list.clipboard.fill" }} />
         <Label>Orders</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="customers">
-        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
-        <Label>Customers</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="invoices">
-        <Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} />
-        <Label>Invoices</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="staff">
-        <Icon sf={{ default: "person.badge.key", selected: "person.badge.key.fill" }} />
-        <Label>Staff</Label>
-      </NativeTabs.Trigger>
+      {showCustomers && (
+        <NativeTabs.Trigger name="customers">
+          <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
+          <Label>Customers</Label>
+        </NativeTabs.Trigger>
+      )}
+      {isOwner && (
+        <NativeTabs.Trigger name="invoices">
+          <Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} />
+          <Label>Invoices</Label>
+        </NativeTabs.Trigger>
+      )}
+      {isOwner && (
+        <NativeTabs.Trigger name="staff">
+          <Icon sf={{ default: "person.badge.key", selected: "person.badge.key.fill" }} />
+          <Label>Staff</Label>
+        </NativeTabs.Trigger>
+      )}
     </NativeTabs>
   );
 }
@@ -45,6 +61,8 @@ function ClassicTabLayout() {
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
+  const { isOwner, isReceptionist } = useRoleFlags();
+  const showCustomers = isOwner || isReceptionist;
 
   return (
     <Tabs
@@ -101,6 +119,7 @@ function ClassicTabLayout() {
         name="customers"
         options={{
           title: "Customers",
+          href: showCustomers ? undefined : null,
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="person.2" tintColor={color} size={24} />
@@ -113,6 +132,7 @@ function ClassicTabLayout() {
         name="invoices"
         options={{
           title: "Invoices",
+          href: isOwner ? undefined : null,
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="doc.text" tintColor={color} size={24} />
@@ -125,6 +145,7 @@ function ClassicTabLayout() {
         name="staff"
         options={{
           title: "Staff",
+          href: isOwner ? undefined : null,
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="person.badge.key" tintColor={color} size={24} />
@@ -144,8 +165,6 @@ export default function TabLayout() {
   const router = useRouter();
   const colors = useColors();
 
-  // Secondary guard — AuthGate in root layout handles the primary redirect,
-  // but this ensures tabs don't flash for a moment before AuthGate fires.
   useEffect(() => {
     if (!isLoaded) return;
     if (!token) {
