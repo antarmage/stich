@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import {
-  useListCustomers, useListStaff, useCreateOrder, useListMeasurements, useListPricingRules,
+  useListCustomers, useListStaff, useCreateOrder, useListMeasurements, useListPricingRules, useListInventory,
 } from "@workspace/api-client-react";
 import type { Customer } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -827,40 +827,54 @@ function CostSheetCard({
   const fabricItems    = draft.fabricItems    ?? [];
   const accessoryItems = draft.accessoryItems ?? [];
 
-  // Auto-seed accessory rows from design selections (Other Details + Embellishment)
-  // Pre-fills qty and price from remembered defaults where available
+  const { data: inventory } = useListInventory();
+
+  // Resolve unit price for a named item: inventory costPerUnit → localStorage → ""
+  const resolvePrice = (name: string): { qty: string; unitPrice: string } => {
+    const key = name.trim().toLowerCase();
+    const invItem = (inventory ?? []).find(it => it.name.toLowerCase() === key || it.name.toLowerCase().includes(key) || key.includes(it.name.toLowerCase()));
+    if (invItem?.costPerUnit) return { qty: "1", unitPrice: String(invItem.costPerUnit) };
+    const def = getAccDefaults()[key];
+    return { qty: def?.qty ?? "1", unitPrice: def?.unitPrice ?? "" };
+  };
+
+  // Auto-seed accessory rows from design selections; re-runs when inventory loads to fill blank prices
   useEffect(() => {
     const fromOther = (draft.otherDetails ?? "").split(",").map(s => s.trim()).filter(Boolean);
     const fromEmb   = draft.embellishment && draft.embellishment !== "None" ? [draft.embellishment] : [];
     const candidates = [...fromOther, ...fromEmb];
     if (candidates.length === 0) return;
-    const defaults = getAccDefaults();
     setDraft(d => {
-      const existing = new Set((d.accessoryItems ?? []).map(it => it.name.toLowerCase()));
-      const toAdd = candidates.filter(name => !existing.has(name.toLowerCase()));
-      if (toAdd.length === 0) return d;
+      const existing = d.accessoryItems ?? [];
+      const existingNames = new Set(existing.map(it => it.name.toLowerCase()));
+      const toAdd = candidates.filter(name => !existingNames.has(name.toLowerCase()));
+      // Also backfill prices for already-seeded rows that still have no price
+      const updated = existing.map(it =>
+        it.unitPrice ? it : (() => { const r = resolvePrice(it.name); return r.unitPrice ? { ...it, ...r } : it; })()
+      );
+      if (toAdd.length === 0 && updated.every((it, i) => it === existing[i])) return d;
       return {
         ...d,
         accessoryItems: [
-          ...(d.accessoryItems ?? []),
-          ...toAdd.map(name => {
-            const def = defaults[name.toLowerCase()];
-            return { name, qty: def?.qty ?? "1", unitPrice: def?.unitPrice ?? "" };
-          }),
+          ...updated,
+          ...toAdd.map(name => ({ name, ...resolvePrice(name) })),
         ],
       };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.otherDetails, draft.embellishment]);
+  }, [draft.otherDetails, draft.embellishment, inventory]);
 
-  const addFabric     = (name = "") => setDraft(d => ({ ...d, fabricItems:    [...(d.fabricItems    ?? []), { name, qty: "1", unitPrice: "" }] }));
+  const addFabric = (name = "") => {
+    const invItem = (inventory ?? []).find(it => it.name.toLowerCase() === name.toLowerCase());
+    const unitPrice = invItem?.costPerUnit ? String(invItem.costPerUnit) : "";
+    setDraft(d => ({ ...d, fabricItems: [...(d.fabricItems ?? []), { name, qty: "1", unitPrice }] }));
+  };
   const setFabric     = (i: number, k: keyof CostItem, v: string) =>
     setDraft(d => ({ ...d, fabricItems:    (d.fabricItems    ?? []).map((it, j) => j === i ? { ...it, [k]: v } : it) }));
   const removeFabric  = (i: number) => setDraft(d => ({ ...d, fabricItems:    (d.fabricItems    ?? []).filter((_, j) => j !== i) }));
 
   const addAccessory = (name = "") => {
-    const def = getAccDefaults()[name.toLowerCase()] ?? {};
-    setDraft(d => ({ ...d, accessoryItems: [...(d.accessoryItems ?? []), { name, qty: def.qty ?? "1", unitPrice: def.unitPrice ?? "" }] }));
+    setDraft(d => ({ ...d, accessoryItems: [...(d.accessoryItems ?? []), { name, ...resolvePrice(name) }] }));
   };
   const setAccessory = (i: number, k: keyof CostItem, v: string) =>
     setDraft(d => {
