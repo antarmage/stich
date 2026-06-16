@@ -52,28 +52,52 @@ function TailorTabLayout() {
           ) : null,
       }}
     >
-      {/* Tailor sees: Scan first, then Work/Production */}
+      {/* Tailor sees: Home | My Jobs | History | Profile */}
       <Tabs.Screen
         name="scan"
         options={{
-          title: "Scan",
+          title: "Home",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="qrcode.viewfinder" tintColor={color} size={24} />
+              <SymbolView name="house" tintColor={color} size={24} />
             ) : (
-              <Feather name="maximize" size={22} color={color} />
+              <Feather name="home" size={22} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="work"
         options={{
-          title: "Production",
+          title: "My Jobs",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="scissors" tintColor={color} size={24} />
+              <SymbolView name="list.clipboard" tintColor={color} size={24} />
             ) : (
-              <MaterialCommunityIcons name="scissors-cutting" size={22} color={color} />
+              <Feather name="clipboard" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: "History",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="clock" tintColor={color} size={24} />
+            ) : (
+              <Feather name="clock" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="person.circle" tintColor={color} size={24} />
+            ) : (
+              <Feather name="user" size={22} color={color} />
             ),
         }}
       />
@@ -84,7 +108,6 @@ function TailorTabLayout() {
       <Tabs.Screen name="invoices"  options={{ href: null }} />
       <Tabs.Screen name="staff"     options={{ href: null }} />
       <Tabs.Screen name="settings"  options={{ href: null }} />
-      <Tabs.Screen name="more"      options={{ href: null }} />
     </Tabs>
   );
 }
