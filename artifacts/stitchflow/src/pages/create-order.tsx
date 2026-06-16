@@ -799,6 +799,18 @@ function DeliveryStep({ draft, setDraft, onNext, onBack }: {
 
 // ── Cost Sheet ────────────────────────────────────────────────────────────────
 
+// Remembered default prices per accessory name (persisted across orders)
+const ACC_DEFAULTS_KEY = "sf_accessory_defaults";
+function getAccDefaults(): Record<string, { qty: string; unitPrice: string }> {
+  try { return JSON.parse(localStorage.getItem(ACC_DEFAULTS_KEY) ?? "{}"); } catch { return {}; }
+}
+function saveAccDefault(name: string, qty: string, unitPrice: string) {
+  if (!name.trim() || !unitPrice) return;
+  const d = getAccDefaults();
+  d[name.trim().toLowerCase()] = { qty, unitPrice };
+  localStorage.setItem(ACC_DEFAULTS_KEY, JSON.stringify(d));
+}
+
 const COMMON_FABRICS = ["Cotton", "Silk", "Georgette", "Chiffon", "Net", "Satin", "Velvet", "Crepe", "Linen"];
 const COMMON_ACCESSORIES = ["Thread", "Buttons", "Zipper", "Lining", "Interlining", "Elastic", "Lace", "Embroidery", "Hook & Eye", "Labels", "Beads", "Padding"];
 
@@ -816,16 +828,27 @@ function CostSheetCard({
   const accessoryItems = draft.accessoryItems ?? [];
 
   // Auto-seed accessory rows from design selections (Other Details + Embellishment)
+  // Pre-fills qty and price from remembered defaults where available
   useEffect(() => {
     const fromOther = (draft.otherDetails ?? "").split(",").map(s => s.trim()).filter(Boolean);
     const fromEmb   = draft.embellishment && draft.embellishment !== "None" ? [draft.embellishment] : [];
     const candidates = [...fromOther, ...fromEmb];
     if (candidates.length === 0) return;
+    const defaults = getAccDefaults();
     setDraft(d => {
       const existing = new Set((d.accessoryItems ?? []).map(it => it.name.toLowerCase()));
       const toAdd = candidates.filter(name => !existing.has(name.toLowerCase()));
       if (toAdd.length === 0) return d;
-      return { ...d, accessoryItems: [...(d.accessoryItems ?? []), ...toAdd.map(name => ({ name, qty: "1", unitPrice: "" }))] };
+      return {
+        ...d,
+        accessoryItems: [
+          ...(d.accessoryItems ?? []),
+          ...toAdd.map(name => {
+            const def = defaults[name.toLowerCase()];
+            return { name, qty: def?.qty ?? "1", unitPrice: def?.unitPrice ?? "" };
+          }),
+        ],
+      };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.otherDetails, draft.embellishment]);
@@ -835,9 +858,20 @@ function CostSheetCard({
     setDraft(d => ({ ...d, fabricItems:    (d.fabricItems    ?? []).map((it, j) => j === i ? { ...it, [k]: v } : it) }));
   const removeFabric  = (i: number) => setDraft(d => ({ ...d, fabricItems:    (d.fabricItems    ?? []).filter((_, j) => j !== i) }));
 
-  const addAccessory    = (name = "") => setDraft(d => ({ ...d, accessoryItems: [...(d.accessoryItems ?? []), { name, qty: "1", unitPrice: "" }] }));
-  const setAccessory    = (i: number, k: keyof CostItem, v: string) =>
-    setDraft(d => ({ ...d, accessoryItems: (d.accessoryItems ?? []).map((it, j) => j === i ? { ...it, [k]: v } : it) }));
+  const addAccessory = (name = "") => {
+    const def = getAccDefaults()[name.toLowerCase()] ?? {};
+    setDraft(d => ({ ...d, accessoryItems: [...(d.accessoryItems ?? []), { name, qty: def.qty ?? "1", unitPrice: def.unitPrice ?? "" }] }));
+  };
+  const setAccessory = (i: number, k: keyof CostItem, v: string) =>
+    setDraft(d => {
+      const updated = (d.accessoryItems ?? []).map((it, j) => j === i ? { ...it, [k]: v } : it);
+      // Silently remember the price for this accessory name for future orders
+      if (k === "unitPrice" && v) {
+        const item = updated[i];
+        if (item?.name) saveAccDefault(item.name, item.qty, v);
+      }
+      return { ...d, accessoryItems: updated };
+    });
   const removeAccessory = (i: number) => setDraft(d => ({ ...d, accessoryItems: (d.accessoryItems ?? []).filter((_, j) => j !== i) }));
 
   const fabricTotal      = fabricItems.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0), 0);
