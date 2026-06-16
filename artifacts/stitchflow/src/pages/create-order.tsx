@@ -3,7 +3,8 @@ import { useLocation } from "wouter";
 import {
   useListCustomers, useListStaff, useCreateOrder, useListMeasurements, useListPricingRules, useListInventory,
 } from "@workspace/api-client-react";
-import type { Customer } from "@workspace/api-client-react";
+import type { Customer, Order } from "@workspace/api-client-react";
+import { PrintTag } from "@/components/PrintTag";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetOrdersKanbanQueryKey } from "@workspace/api-client-react";
 import { format, addDays } from "date-fns";
@@ -1498,6 +1499,7 @@ export default function CreateOrderPage() {
   const { data: customersData } = useListCustomers({ limit: 100 } as Parameters<typeof useListCustomers>[0]);
   const { mutate: createOrder, isPending: creating } = useCreateOrder();
 
+  const [newOrderTag, setNewOrderTag] = useState<Order | null>(null);
   const [step, setStep]           = useState(1);
   const [completed, setCompleted] = useState<number[]>([]);
   const [draft, setDraft]         = useState<Draft>(emptyDraft);
@@ -1533,9 +1535,9 @@ export default function CreateOrderPage() {
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (created) => {
           qc.invalidateQueries({ queryKey: getGetOrdersKanbanQueryKey() });
-          navigate("/production");
+          setNewOrderTag(created);
         },
       }
     );
@@ -1544,6 +1546,7 @@ export default function CreateOrderPage() {
   const stepLabel = ["Design","Measurement","Delivery","Payment","Confirm"][step - 1] ?? "";
 
   return (
+    <>
     <div className="min-h-full bg-[#F8F6F3] flex flex-col">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex items-center justify-between gap-4 shrink-0">
@@ -1581,5 +1584,14 @@ export default function CreateOrderPage() {
         {step===6 && <ConfirmStep     draft={draft} photos={photos} onBack={()=>setStep(5)} onCreate={handleCreate} creating={creating}/>}
       </div>
     </div>
+
+    {/* Print tag modal — auto-shown after order is created */}
+    {newOrderTag && (
+      <PrintTag
+        order={newOrderTag}
+        onClose={() => { setNewOrderTag(null); navigate("/production"); }}
+      />
+    )}
+    </>
   );
 }
