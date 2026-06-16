@@ -63,6 +63,7 @@ interface Draft {
   fabricItems: CostItem[];
   accessoryItems: CostItem[];
   overheadPct: string;
+  laborCostOverride: string;
 }
 
 const emptyMeasurements = Object.fromEntries(MEASUREMENT_FIELDS.map(f => [f, ""]));
@@ -80,6 +81,7 @@ const emptyDraft: Draft = {
   fabricItems: [],
   accessoryItems: [],
   overheadPct: "20",
+  laborCostOverride: "",
 };
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
@@ -840,9 +842,10 @@ function CostSheetCard({
 
   const fabricTotal      = fabricItems.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0), 0);
   const accessoriesTotal = accessoryItems.reduce((s, it) => s + (parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0), 0);
+  const effectiveLabor   = parseFloat(draft.laborCostOverride) > 0 ? parseFloat(draft.laborCostOverride) : laborCost;
   const overheadPct  = parseFloat(draft.overheadPct ?? "20") || 0;
-  const overheadAmt  = Math.round((fabricTotal + accessoriesTotal + laborCost) * overheadPct / 100);
-  const grandTotal   = Math.round(fabricTotal + accessoriesTotal + laborCost + overheadAmt);
+  const overheadAmt  = Math.round((fabricTotal + accessoriesTotal + effectiveLabor) * overheadPct / 100);
+  const grandTotal   = Math.round(fabricTotal + accessoriesTotal + effectiveLabor + overheadAmt);
 
   const rowCost = (it: CostItem) => Math.round((parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0));
 
@@ -948,11 +951,17 @@ function CostSheetCard({
                 <span className="font-medium text-gray-700">₹{Math.round(accessoriesTotal).toLocaleString("en-IN")}</span>
               </div>
             )}
-            <div className="flex justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[11px]">
               <span className="text-gray-500">
                 Labour{avgRate > 0 ? ` (${totalHours}h × ₹${Math.round(avgRate)}/hr)` : ""}
               </span>
-              <span className="font-medium text-gray-700">{laborCost > 0 ? `₹${laborCost.toLocaleString("en-IN")}` : "—"}</span>
+              <input
+                type="number" min="0"
+                value={draft.laborCostOverride}
+                placeholder={laborCost > 0 ? String(laborCost) : "0"}
+                onChange={e => setDraft(d => ({ ...d, laborCostOverride: e.target.value }))}
+                className="w-20 h-5 border border-gray-200 rounded text-[10px] text-right px-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-[#C8963E]"
+              />
             </div>
             <div className="flex items-center justify-between text-[11px]">
               <div className="flex items-center gap-1.5">
@@ -1027,9 +1036,10 @@ function PaymentStep({ draft, setDraft, onNext, onBack }: {
   // Full cost sheet floor (materials + labour + overhead)
   const _fabricTotal      = (draft.fabricItems    ?? []).reduce((s, it) => s + (parseFloat(it.qty)||0)*(parseFloat(it.unitPrice)||0), 0);
   const _accessoriesTotal = (draft.accessoryItems ?? []).reduce((s, it) => s + (parseFloat(it.qty)||0)*(parseFloat(it.unitPrice)||0), 0);
+  const _effectiveLabor   = parseFloat(draft.laborCostOverride) > 0 ? parseFloat(draft.laborCostOverride) : estimatedFloor;
   const _overheadPct      = parseFloat(draft.overheadPct ?? "20") || 0;
-  const _overheadAmt      = Math.round((_fabricTotal + _accessoriesTotal + estimatedFloor) * _overheadPct / 100);
-  const grandTotal        = Math.round(_fabricTotal + _accessoriesTotal + estimatedFloor + _overheadAmt);
+  const _overheadAmt      = Math.round((_fabricTotal + _accessoriesTotal + _effectiveLabor) * _overheadPct / 100);
+  const grandTotal        = Math.round(_fabricTotal + _accessoriesTotal + _effectiveLabor + _overheadAmt);
   const effectiveFloor    = grandTotal > 0 ? grandTotal : estimatedFloor;
   const isBelowFloor      = effectiveFloor > 0 && total > 0 && total < effectiveFloor;
   const suggestedPrice = pricingRules?.find(
