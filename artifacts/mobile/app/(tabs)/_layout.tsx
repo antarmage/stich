@@ -102,24 +102,20 @@ function NativeTabLayout() {
         <Icon sf={{ default: "list.clipboard", selected: "list.clipboard.fill" }} />
         <Label>Orders</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="work">
+        <Icon sf={{ default: "scissors", selected: "scissors" }} />
+        <Label>Production</Label>
+      </NativeTabs.Trigger>
       {showCustomers && (
         <NativeTabs.Trigger name="customers">
           <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
           <Label>Customers</Label>
         </NativeTabs.Trigger>
       )}
-      {isOwner && (
-        <NativeTabs.Trigger name="invoices">
-          <Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} />
-          <Label>Invoices</Label>
-        </NativeTabs.Trigger>
-      )}
-      {isOwner && (
-        <NativeTabs.Trigger name="staff">
-          <Icon sf={{ default: "person.badge.key", selected: "person.badge.key.fill" }} />
-          <Label>Staff</Label>
-        </NativeTabs.Trigger>
-      )}
+      <NativeTabs.Trigger name="more">
+        <Icon sf={{ default: "ellipsis", selected: "ellipsis" }} />
+        <Label>More</Label>
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

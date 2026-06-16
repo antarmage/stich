@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useListInvoices, useCreateInvoice, useRecordPayment, useListCustomers } from "@workspace/api-client-react";
 import type { Invoice } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, FileText, CreditCard, Trash2, Printer, Lock } from "lucide-react";
+import { Plus, FileText, CreditCard, Printer, Trash2, Lock, ChevronRight } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListInvoicesQueryKey } from "@workspace/api-client-react";
@@ -24,7 +23,7 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "bg-red-50 text-red-400",
 };
 
-function InvoiceDetail({ invoice }: { invoice: Invoice }) {
+function InvoiceDetailPanel({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const qc = useQueryClient();
   const { mutate: recordPayment, isPending } = useRecordPayment();
   const [showPay, setShowPay] = useState(false);
@@ -52,127 +51,133 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">{invoice.invoiceNumber}</h2>
-          <p className="text-sm text-muted-foreground">{invoice.customerName}</p>
-        </div>
-        <Badge className={`text-xs ${STATUS_COLORS[invoice.status] ?? "bg-gray-100"}`}>{invoice.status}</Badge>
-      </div>
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-mono">{invoice.invoiceNumber}</DialogTitle>
+        </DialogHeader>
 
-      {invoice.status === "paid" && (
-        <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">
-          <Lock size={14} className="shrink-0" />
-          <span>This invoice is fully paid and locked. No further edits can be made.</span>
-        </div>
-      )}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{invoice.customerName}</p>
+            <Badge className={`text-xs ${STATUS_COLORS[invoice.status] ?? "bg-gray-100"}`}>{invoice.status}</Badge>
+          </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-muted rounded-lg p-3 text-center">
-          <p className="text-xs text-muted-foreground">Subtotal</p>
-          <p className="text-sm font-semibold">₹{invoice.subtotal.toLocaleString()}</p>
-        </div>
-        <div className="bg-green-50 rounded-lg p-3 text-center">
-          <p className="text-xs text-muted-foreground">Paid</p>
-          <p className="text-sm font-semibold text-green-700">₹{invoice.paidAmount.toLocaleString()}</p>
-        </div>
-        <div className={`rounded-lg p-3 text-center ${invoice.dueAmount > 0 ? "bg-amber-50" : "bg-green-50"}`}>
-          <p className="text-xs text-muted-foreground">Due</p>
-          <p className={`text-sm font-semibold ${invoice.dueAmount > 0 ? "text-amber-700" : "text-green-700"}`}>₹{invoice.dueAmount.toLocaleString()}</p>
-        </div>
-      </div>
+          {invoice.status === "paid" && (
+            <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">
+              <Lock size={14} className="shrink-0" />
+              <span>Fully paid and locked.</span>
+            </div>
+          )}
 
-      {invoice.items && invoice.items.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2 uppercase">Line Items</p>
-          <div className="space-y-1">
-            {invoice.items.map(item => (
-              <div key={item.id} className="flex justify-between text-sm py-1 border-b border-border last:border-0">
-                <span className="text-foreground">{item.description} <span className="text-muted-foreground">×{item.quantity}</span></span>
-                <span className="font-medium">₹{item.total.toLocaleString()}</span>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-muted rounded-lg p-3 text-center">
+              <p className="text-xs text-muted-foreground">Subtotal</p>
+              <p className="text-sm font-semibold">₹{invoice.subtotal.toLocaleString()}</p>
+            </div>
+            <div className="bg-green-50 rounded-lg p-3 text-center">
+              <p className="text-xs text-muted-foreground">Paid</p>
+              <p className="text-sm font-semibold text-green-700">₹{invoice.paidAmount.toLocaleString()}</p>
+            </div>
+            <div className={`rounded-lg p-3 text-center ${invoice.dueAmount > 0 ? "bg-amber-50" : "bg-green-50"}`}>
+              <p className="text-xs text-muted-foreground">Due</p>
+              <p className={`text-sm font-semibold ${invoice.dueAmount > 0 ? "text-amber-700" : "text-green-700"}`}>
+                ₹{invoice.dueAmount.toLocaleString()}
+              </p>
+            </div>
+          </div>
+
+          {invoice.items && invoice.items.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Line Items</p>
+              <div className="space-y-1">
+                {invoice.items.map(item => (
+                  <div key={item.id} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
+                    <span className="text-foreground">{item.description} <span className="text-muted-foreground">×{item.quantity}</span></span>
+                    <span className="font-medium">₹{item.total.toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          )}
 
-      {invoice.payments && invoice.payments.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-muted-foreground mb-2 uppercase">Payments</p>
-          <div className="space-y-1">
-            {invoice.payments.map(p => (
-              <div key={p.id} className="flex justify-between text-sm py-1 border-b border-border last:border-0">
-                <span className="text-muted-foreground capitalize">{p.paymentMode} · {format(parseISO(p.createdAt), "MMM d")}</span>
-                <span className="font-medium text-green-700">+₹{p.amount.toLocaleString()}</span>
+          {invoice.payments && invoice.payments.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Payment History</p>
+              <div className="space-y-1">
+                {invoice.payments.map(p => (
+                  <div key={p.id} className="flex justify-between text-sm py-1.5 border-b border-border last:border-0">
+                    <span className="text-muted-foreground capitalize">{p.paymentMode} · {format(parseISO(p.createdAt), "MMM d")}</span>
+                    <span className="font-medium text-green-700">+₹{p.amount.toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          )}
 
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1 gap-2"
-          onClick={() => generateInvoicePdf(invoice)}
-        >
-          <Printer size={14} /> Print / Download PDF
-        </Button>
-        {invoice.dueAmount > 0 && (
-          <Button onClick={() => setShowPay(true)} className="flex-1 gap-2" size="sm">
-            <CreditCard size={14} /> Record Payment
-          </Button>
-        )}
-      </div>
+          {invoice.dueDate && (
+            <p className="text-xs text-muted-foreground">Due {format(parseISO(invoice.dueDate), "MMM d, yyyy")}</p>
+          )}
 
-      <Dialog open={showPay} onOpenChange={setShowPay}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Record Payment</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Amount (₹) *</Label>
-              <Input
-                type="number"
-                placeholder={`Max: ${invoice.dueAmount}`}
-                value={payment.amount}
-                onChange={e => setPayment(p => ({ ...p, amount: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Payment mode</Label>
-              <Select value={payment.paymentMode} onValueChange={v => setPayment(p => ({ ...p, paymentMode: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="upi">UPI</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Reference / UTR</Label>
-              <Input placeholder="Transaction reference" value={payment.reference} onChange={e => setPayment(p => ({ ...p, reference: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Notes</Label>
-              <Textarea rows={2} value={payment.notes} onChange={e => setPayment(p => ({ ...p, notes: e.target.value }))} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPay(false)}>Cancel</Button>
-            <Button onClick={handlePay} disabled={isPending || !payment.amount}>
-              {isPending ? "Saving…" : "Record"}
+          <div className="flex gap-2 pt-1">
+            <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={() => generateInvoicePdf(invoice)}>
+              <Printer size={14} /> Print / PDF
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+            {invoice.dueAmount > 0 && (
+              <Button onClick={() => setShowPay(true)} className="flex-1 gap-2" size="sm">
+                <CreditCard size={14} /> Record Payment
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <Dialog open={showPay} onOpenChange={setShowPay}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Record Payment</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Amount (₹) *</Label>
+                <Input
+                  type="number"
+                  placeholder={`Max: ${invoice.dueAmount}`}
+                  value={payment.amount}
+                  onChange={e => setPayment(p => ({ ...p, amount: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Payment mode</Label>
+                <Select value={payment.paymentMode} onValueChange={v => setPayment(p => ({ ...p, paymentMode: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="upi">UPI</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="cheque">Cheque</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Reference / UTR</Label>
+                <Input placeholder="Transaction reference" value={payment.reference} onChange={e => setPayment(p => ({ ...p, reference: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Notes</Label>
+                <Textarea rows={2} value={payment.notes} onChange={e => setPayment(p => ({ ...p, notes: e.target.value }))} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowPay(false)}>Cancel</Button>
+              <Button onClick={handlePay} disabled={isPending || !payment.amount}>
+                {isPending ? "Saving…" : "Record"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -235,19 +240,23 @@ export default function InvoicesPage() {
     );
   };
 
+  const invoices = data?.data ?? [];
+
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-6 max-w-4xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Invoices</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">{data?.total ?? 0} total invoices</p>
+          <p className="text-muted-foreground text-sm mt-0.5">{data?.total ?? 0} total</p>
         </div>
         <Button onClick={() => setShowNew(true)} className="gap-2">
           <Plus size={16} /> New Invoice
         </Button>
       </div>
 
-      <div className="flex gap-2 mb-4 flex-wrap">
+      {/* Filter pills */}
+      <div className="flex gap-2 mb-5 flex-wrap">
         {["all", "draft", "sent", "partial", "paid", "overdue"].map(s => (
           <button
             key={s}
@@ -259,58 +268,56 @@ export default function InvoicesPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-2 space-y-2">
-          {isLoading ? <p className="text-sm text-muted-foreground py-4">Loading…</p> :
-            (data?.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground py-4">No invoices</p> :
-              (data?.data ?? []).map((inv: Invoice) => (
-                <button
-                  key={inv.id}
-                  onClick={() => setSelected(inv)}
-                  className={`w-full text-left p-4 rounded-xl border transition-colors ${selected?.id === inv.id ? "border-primary bg-primary/5" : "border-card-border bg-card hover:border-muted-foreground/30"}`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium font-mono">{inv.invoiceNumber}</span>
-                    <Badge className={`text-xs ${STATUS_COLORS[inv.status] ?? "bg-gray-100"}`}>{inv.status}</Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{inv.customerName}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-sm font-semibold">₹{inv.total.toLocaleString()}</span>
-                    {inv.dueAmount > 0 && (
-                      <span className="text-xs text-amber-600">Due: ₹{inv.dueAmount.toLocaleString()}</span>
-                    )}
-                  </div>
-                  {inv.dueDate && (
-                    <p className="text-xs text-muted-foreground mt-1">{format(parseISO(inv.dueDate), "MMM d, yyyy")}</p>
-                  )}
-                </button>
-              ))
-          }
-
-          {data && data.total > 20 && (
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
-              <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page * 20 >= data.total}>Next</Button>
-            </div>
-          )}
+      {/* List */}
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground py-8 text-center">Loading…</p>
+      ) : invoices.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+          <FileText size={32} className="opacity-30" />
+          <p className="text-sm">No invoices found</p>
         </div>
-
-        <div className="lg:col-span-3">
-          {selected ? (
-            <Card>
-              <CardContent className="p-5">
-                <InvoiceDetail invoice={selected} />
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-64 rounded-xl border-2 border-dashed border-border text-muted-foreground gap-2">
-              <FileText size={24} className="opacity-40" />
-              <p className="text-sm">Select an invoice to view details</p>
-            </div>
-          )}
+      ) : (
+        <div className="space-y-2">
+          {invoices.map((inv: Invoice) => (
+            <button
+              key={inv.id}
+              onClick={() => setSelected(inv)}
+              className="w-full text-left px-4 py-3.5 rounded-xl border border-card-border bg-card hover:border-muted-foreground/30 hover:bg-accent/30 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-sm font-semibold font-mono text-foreground shrink-0">{inv.invoiceNumber}</span>
+                  <span className="text-sm text-muted-foreground truncate">{inv.customerName}</span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <Badge className={`text-xs ${STATUS_COLORS[inv.status] ?? "bg-gray-100"}`}>{inv.status}</Badge>
+                  <ChevronRight size={14} className="text-muted-foreground" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-sm font-semibold text-foreground">₹{inv.total.toLocaleString()}</span>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  {inv.dueAmount > 0 && <span className="text-amber-600 font-medium">Due ₹{inv.dueAmount.toLocaleString()}</span>}
+                  {inv.dueDate && <span>{format(parseISO(inv.dueDate), "MMM d, yyyy")}</span>}
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
-      </div>
+      )}
 
+      {/* Pagination */}
+      {data && data.total > 20 && (
+        <div className="flex gap-2 pt-4">
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page * 20 >= data.total}>Next</Button>
+        </div>
+      )}
+
+      {/* Detail dialog */}
+      {selected && <InvoiceDetailPanel invoice={selected} onClose={() => setSelected(null)} />}
+
+      {/* New Invoice dialog */}
       <Dialog open={showNew} onOpenChange={setShowNew}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
