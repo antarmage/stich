@@ -348,13 +348,26 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
   const currentVal  = draft[currentKey] as string;
   const options     = STYLE_OPTIONS[draft.designTab] ?? [];
 
-  const setOption = (v: string) => setDraft(d=>({...d,[currentKey]:d[currentKey]===v?"":v}));
+  const isOtherTab   = draft.designTab === "Other Details";
+  const selectedOther = draft.otherDetails ? draft.otherDetails.split(",").filter(Boolean) : [];
+
+  const setOption = (v: string) => {
+    if (isOtherTab) {
+      const next = selectedOther.includes(v)
+        ? selectedOther.filter(x => x !== v)
+        : [...selectedOther, v];
+      setDraft(d => ({ ...d, otherDetails: next.join(",") }));
+    } else {
+      setDraft(d => ({ ...d, [currentKey]: d[currentKey] === v ? "" : v }));
+    }
+  };
 
   const selectedSummary = [
-    draft.frontNeck   && `Front Neck: ${draft.frontNeck}`,
-    draft.backNeck    && `Back Neck: ${draft.backNeck}`,
-    draft.sleeveStyle && `Sleeve: ${draft.sleeveStyle}`,
+    draft.frontNeck     && `Front Neck: ${draft.frontNeck}`,
+    draft.backNeck      && `Back Neck: ${draft.backNeck}`,
+    draft.sleeveStyle   && `Sleeve: ${draft.sleeveStyle}`,
     draft.embellishment && `Embellishment: ${draft.embellishment}`,
+    draft.otherDetails  && `Other: ${draft.otherDetails.split(",").join(", ")}`,
   ].filter(Boolean) as string[];
 
   const addPhoto = (files: FileList) => setPhotos(p=>[...p,...Array.from(files)].slice(0,8));
@@ -394,18 +407,24 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
                   }`}>{tab}</button>
               ))}
             </div>
+            {isOtherTab && (
+              <p className="text-[11px] text-gray-400 mb-2">Select all that apply</p>
+            )}
             <div className="grid grid-cols-4 gap-2">
-              {options.map(opt=>(
-                <button key={opt} onClick={()=>setOption(opt)}
-                  className={`py-4 rounded-xl border-2 text-[12px] font-medium transition-all text-center relative ${
-                    currentVal===opt
-                      ? "border-[#1C2B4A] bg-[#1C2B4A]/5 text-[#1C2B4A]"
-                      : "border-gray-200 text-gray-600 hover:border-gray-300"
-                  }`}>
-                  {currentVal===opt && <Check size={12} className="absolute top-1.5 right-1.5 text-[#1C2B4A]"/>}
-                  {opt}
-                </button>
-              ))}
+              {options.map(opt => {
+                const active = isOtherTab ? selectedOther.includes(opt) : currentVal === opt;
+                return (
+                  <button key={opt} onClick={() => setOption(opt)}
+                    className={`py-4 rounded-xl border-2 text-[12px] font-medium transition-all text-center relative ${
+                      active
+                        ? "border-[#1C2B4A] bg-[#1C2B4A]/5 text-[#1C2B4A]"
+                        : "border-gray-200 text-gray-600 hover:border-gray-300"
+                    }`}>
+                    {active && <Check size={12} className="absolute top-1.5 right-1.5 text-[#1C2B4A]"/>}
+                    {opt}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
