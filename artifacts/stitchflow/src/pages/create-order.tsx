@@ -31,6 +31,17 @@ const STEPS = [
 const GARMENT_TYPES = ["Saree Blouse", "Lehenga", "Kurti", "Gown", "Shirt", "Other"];
 const DESIGN_TABS   = ["Front Neck", "Back Neck", "Sleeve Style", "Embellishment", "Other Details"];
 
+// "Lace:3,Hooks:8" ↔ [{name:"Lace",qty:"3"},{name:"Hooks",qty:"8"}]
+// Old format "Lace,Hooks" is backward-compatible (qty defaults to "1")
+const parseOtherDetails = (s: string): { name: string; qty: string }[] =>
+  s.split(",").map(p => p.trim()).filter(Boolean).map(p => {
+    const idx = p.lastIndexOf(":");
+    if (idx < 1) return { name: p, qty: "1" };
+    return { name: p.slice(0, idx).trim(), qty: p.slice(idx + 1).trim() || "1" };
+  });
+const serializeOtherDetails = (items: { name: string; qty: string }[]) =>
+  items.map(i => `${i.name}:${i.qty}`).join(",");
+
 const STYLE_OPTIONS: Record<string, string[]> = {
   "Front Neck":    ["Boat Neck","Round Neck","Sweetheart","Square Neck","V Neck","Deep V Neck","U Neck","High Neck"],
   "Back Neck":     ["Deep U","Deep V","Round","Square","Keyhole","Halter","Backless","Boat"],
@@ -350,18 +361,24 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
   const currentVal  = draft[currentKey] as string;
   const options     = STYLE_OPTIONS[draft.designTab] ?? [];
 
-  const isOtherTab   = draft.designTab === "Other Details";
-  const selectedOther = draft.otherDetails ? draft.otherDetails.split(",").filter(Boolean) : [];
+  const isOtherTab    = draft.designTab === "Other Details";
+  const selectedOther = parseOtherDetails(draft.otherDetails ?? "");
+  const selectedOtherNames = new Set(selectedOther.map(x => x.name));
 
   const setOption = (v: string) => {
     if (isOtherTab) {
-      const next = selectedOther.includes(v)
-        ? selectedOther.filter(x => x !== v)
-        : [...selectedOther, v];
-      setDraft(d => ({ ...d, otherDetails: next.join(",") }));
+      const next = selectedOtherNames.has(v)
+        ? selectedOther.filter(x => x.name !== v)
+        : [...selectedOther, { name: v, qty: "1" }];
+      setDraft(d => ({ ...d, otherDetails: serializeOtherDetails(next) }));
     } else {
       setDraft(d => ({ ...d, [currentKey]: d[currentKey] === v ? "" : v }));
     }
+  };
+
+  const setOtherQty = (name: string, qty: string) => {
+    const next = selectedOther.map(x => x.name === name ? { ...x, qty } : x);
+    setDraft(d => ({ ...d, otherDetails: serializeOtherDetails(next) }));
   };
 
   const selectedSummary = [
@@ -369,7 +386,7 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
     draft.backNeck      && `Back Neck: ${draft.backNeck}`,
     draft.sleeveStyle   && `Sleeve: ${draft.sleeveStyle}`,
     draft.embellishment && `Embellishment: ${draft.embellishment}`,
-    draft.otherDetails  && `Other: ${draft.otherDetails.split(",").join(", ")}`,
+    selectedOther.length > 0 && `Other: ${selectedOther.map(x => x.qty !== "1" ? `${x.name}×${x.qty}` : x.name).join(", ")}`,
   ].filter(Boolean) as string[];
 
   const addPhoto = (files: FileList) => setPhotos(p=>[...p,...Array.from(files)].slice(0,8));
@@ -410,11 +427,11 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
               ))}
             </div>
             {isOtherTab && (
-              <p className="text-[11px] text-gray-400 mb-2">Select all that apply</p>
+              <p className="text-[11px] text-gray-400 mb-2">Select all that apply, then set quantities below</p>
             )}
             <div className="grid grid-cols-4 gap-2">
               {options.map(opt => {
-                const active = isOtherTab ? selectedOther.includes(opt) : currentVal === opt;
+                const active = isOtherTab ? selectedOtherNames.has(opt) : currentVal === opt;
                 return (
                   <button key={opt} onClick={() => setOption(opt)}
                     className={`py-4 rounded-xl border-2 text-[12px] font-medium transition-all text-center relative ${
@@ -428,6 +445,29 @@ function DesignStep({ draft, setDraft, onNext, onBack, photos, setPhotos }: {
                 );
               })}
             </div>
+            {isOtherTab && selectedOther.length > 0 && (
+              <div className="mt-3 flex flex-col gap-2">
+                <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Quantities</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedOther.map(({ name, qty }) => (
+                    <div key={name} className="flex items-center justify-between bg-[#1C2B4A]/5 border border-[#1C2B4A]/20 rounded-lg px-3 py-2">
+                      <span className="text-[12px] font-medium text-[#1C2B4A]">{name}</span>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => setOtherQty(name, String(Math.max(1, (parseInt(qty) || 1) - 1)))}
+                          className="w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-600 flex items-center justify-center text-[13px] hover:border-gray-400 transition-colors">−</button>
+                        <input
+                          type="number" min="1" value={qty}
+                          onChange={e => setOtherQty(name, e.target.value)}
+                          className="w-10 text-center text-[12px] font-semibold text-[#1C2B4A] border-0 bg-transparent outline-none"
+                        />
+                        <button onClick={() => setOtherQty(name, String((parseInt(qty) || 1) + 1))}
+                          className="w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-600 flex items-center justify-center text-[13px] hover:border-gray-400 transition-colors">+</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Inspiration photos */}
@@ -840,24 +880,31 @@ function CostSheetCard({
 
   // Auto-seed accessory rows from design selections; re-runs when inventory loads to fill blank prices
   useEffect(() => {
-    const fromOther = (draft.otherDetails ?? "").split(",").map(s => s.trim()).filter(Boolean);
-    const fromEmb   = draft.embellishment && draft.embellishment !== "None" ? [draft.embellishment] : [];
+    const fromOther = parseOtherDetails(draft.otherDetails ?? "");
+    const fromEmb   = draft.embellishment && draft.embellishment !== "None"
+      ? [{ name: draft.embellishment, qty: "1" }] : [];
     const candidates = [...fromOther, ...fromEmb];
     if (candidates.length === 0) return;
     setDraft(d => {
       const existing = d.accessoryItems ?? [];
       const existingNames = new Set(existing.map(it => it.name.toLowerCase()));
-      const toAdd = candidates.filter(name => !existingNames.has(name.toLowerCase()));
-      // Also backfill prices for already-seeded rows that still have no price
-      const updated = existing.map(it =>
-        it.unitPrice ? it : (() => { const r = resolvePrice(it.name); return r.unitPrice ? { ...it, ...r } : it; })()
-      );
+      const toAdd = candidates.filter(c => !existingNames.has(c.name.toLowerCase()));
+      // Backfill prices for already-seeded rows with no price; also sync qty if design qty changed
+      const updated = existing.map(it => {
+        const designEntry = fromOther.find(x => x.name.toLowerCase() === it.name.toLowerCase());
+        const priceUpdate = it.unitPrice ? {} : (() => { const r = resolvePrice(it.name); return r.unitPrice ? r : {}; })();
+        const qtyUpdate   = designEntry && it.qty !== designEntry.qty ? { qty: designEntry.qty } : {};
+        return (Object.keys(priceUpdate).length || Object.keys(qtyUpdate).length) ? { ...it, ...priceUpdate, ...qtyUpdate } : it;
+      });
       if (toAdd.length === 0 && updated.every((it, i) => it === existing[i])) return d;
       return {
         ...d,
         accessoryItems: [
           ...updated,
-          ...toAdd.map(name => ({ name, ...resolvePrice(name) })),
+          ...toAdd.map(({ name, qty: seedQty }) => {
+            const { unitPrice } = resolvePrice(name);
+            return { name, qty: seedQty, unitPrice };
+          }),
         ],
       };
     });
@@ -1287,11 +1334,13 @@ function ConfirmStep({ draft, photos, onBack, onCreate, creating }: {
   const advance = parseFloat(draft.advanceAmount) || 0;
   const balance = Math.max(0, total - advance);
 
+  const _parsedOther = parseOtherDetails(draft.otherDetails ?? "");
   const designLines = [
     draft.frontNeck    && `Front Neck: ${draft.frontNeck}`,
     draft.backNeck     && `Back Neck: ${draft.backNeck}`,
     draft.sleeveStyle  && `Sleeve: ${draft.sleeveStyle}`,
     draft.embellishment && `Embellishment: ${draft.embellishment}`,
+    _parsedOther.length > 0 && `Other: ${_parsedOther.map(x => x.qty !== "1" ? `${x.name}×${x.qty}` : x.name).join(", ")}`,
   ].filter(Boolean) as string[];
 
   const measEntries = MEASUREMENT_FIELDS.filter(f=>draft.measurements[f]);
