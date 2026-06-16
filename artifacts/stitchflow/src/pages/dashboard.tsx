@@ -410,7 +410,7 @@ export default function DashboardPage() {
             {statusSlices.length === 0 ? (
               <div className="h-44 flex items-center justify-center text-sm text-gray-400">No orders yet</div>
             ) : (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
                 <div className="relative shrink-0 w-[160px] h-[160px]">
                   <ResponsiveContainer width={160} height={160}>
                     <PieChart>
@@ -434,7 +434,7 @@ export default function DashboardPage() {
                     <p className="text-[10px] text-gray-400 mt-0.5">Total Orders</p>
                   </div>
                 </div>
-                <div className="flex-1 space-y-1.5">
+                <div className="w-full sm:flex-1 grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-1.5">
                   {statusSlices.map(s => {
                     const pct = totalKanban ? Math.round((s.count / totalKanban) * 100) : 0;
                     return (
@@ -448,7 +448,7 @@ export default function DashboardPage() {
                       </div>
                     );
                   })}
-                  <a href="/orders" className="flex items-center gap-1 text-[11px] text-[#1C2B4A] font-semibold mt-2 hover:opacity-70 transition-opacity">
+                  <a href="/orders" className="col-span-2 sm:col-span-1 flex items-center gap-1 text-[11px] text-[#1C2B4A] font-semibold mt-1 hover:opacity-70 transition-opacity">
                     View all orders <ChevronRight size={12} />
                   </a>
                 </div>
