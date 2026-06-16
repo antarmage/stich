@@ -86,6 +86,7 @@ function TailorTabLayout() {
       <Tabs.Screen name="invoices"  options={{ href: null }} />
       <Tabs.Screen name="staff"     options={{ href: null }} />
       <Tabs.Screen name="settings"  options={{ href: null }} />
+      <Tabs.Screen name="more"      options={{ href: null }} />
     </Tabs>
   );
 }
@@ -187,6 +188,18 @@ function OwnerTabLayout() {
         }}
       />
       <Tabs.Screen
+        name="work"
+        options={{
+          title: "Production",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="scissors" tintColor={color} size={24} />
+            ) : (
+              <MaterialCommunityIcons name="scissors-cutting" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
         name="customers"
         options={{
           title: "Customers",
@@ -200,34 +213,21 @@ function OwnerTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="invoices"
+        name="more"
         options={{
-          title: "Invoices",
-          href: isOwner ? undefined : null,
+          title: "More",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="doc.text" tintColor={color} size={24} />
+              <SymbolView name="ellipsis" tintColor={color} size={24} />
             ) : (
-              <Feather name="file-text" size={22} color={color} />
+              <Feather name="more-horizontal" size={22} color={color} />
             ),
         }}
       />
-      <Tabs.Screen
-        name="staff"
-        options={{
-          title: "Staff",
-          href: isOwner ? undefined : null,
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person.badge.key" tintColor={color} size={24} />
-            ) : (
-              <MaterialCommunityIcons name="account-hard-hat-outline" size={22} color={color} />
-            ),
-        }}
-      />
-      {/* Hidden tabs */}
+      {/* Hidden — accessible via More screen */}
+      <Tabs.Screen name="invoices" options={{ href: null }} />
+      <Tabs.Screen name="staff"    options={{ href: null }} />
       <Tabs.Screen name="scan"     options={{ href: null }} />
-      <Tabs.Screen name="work"     options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
