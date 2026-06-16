@@ -50,7 +50,7 @@ export function StatCard({ label, value, icon, color, onPress }: StatCardProps) 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
   received: { label: "Received", bg: "#DBEAFE", text: "#1D4ED8" },
   cutting: { label: "Cutting", bg: "#FEF3C7", text: "#B45309" },
-  stitching: { label: "Stitching", bg: "#EDE9FE", text: "#7C3AED" },
+  stitching: { label: "Stitching", bg: "#E8EBF0", text: "#1C2B4A" },
   embroidery: { label: "Embroidery", bg: "#FCE7F3", text: "#BE185D" },
   finishing: { label: "Finishing", bg: "#FFEDD5", text: "#C2410C" },
   ready: { label: "Ready", bg: "#DCFCE7", text: "#16A34A" },

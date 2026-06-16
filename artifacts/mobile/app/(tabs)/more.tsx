@@ -87,10 +87,10 @@ export default function MoreScreen() {
 
         {isOwner && (
           <NavRow
-            icon={<MaterialCommunityIcons name="account-hard-hat-outline" size={18} color="#7C3AED" />}
+            icon={<MaterialCommunityIcons name="account-hard-hat-outline" size={18} color="#1C2B4A" />}
             label="Staff"
             sub="Manage your team"
-            accent="#7C3AED"
+            accent="#1C2B4A"
             onPress={() => router.push("/(tabs)/staff")}
           />
         )}

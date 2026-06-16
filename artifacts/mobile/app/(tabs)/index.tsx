@@ -263,7 +263,7 @@ export default function DashboardScreen() {
               label="Customers"
               value={summary?.totalCustomers ?? 0}
               icon="users"
-              color="#7C3AED"
+              color="#1C2B4A"
               onPress={() => router.push("/(tabs)/customers")}
             />
           </View>

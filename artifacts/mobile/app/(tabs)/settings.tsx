@@ -45,7 +45,7 @@ export default function SettingsScreen() {
       label: "Invoices & Billing",
       subtitle: "View and manage all invoices",
       onPress: () => router.push("/(tabs)/invoices"),
-      tint: "#7C3AED",
+      tint: "#C8963E",
     },
     {
       icon: "package" as const,
