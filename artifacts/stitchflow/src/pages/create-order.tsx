@@ -813,18 +813,20 @@ function CostSheetCard({
   const fabricItems    = draft.fabricItems    ?? [];
   const accessoryItems = draft.accessoryItems ?? [];
 
-  // Auto-seed accessory rows from "Other Details" selections (Lining, Hooks, Zip…)
+  // Auto-seed accessory rows from design selections (Other Details + Embellishment)
   useEffect(() => {
-    const selected = (draft.otherDetails ?? "").split(",").map(s => s.trim()).filter(Boolean);
-    if (selected.length === 0) return;
+    const fromOther = (draft.otherDetails ?? "").split(",").map(s => s.trim()).filter(Boolean);
+    const fromEmb   = draft.embellishment && draft.embellishment !== "None" ? [draft.embellishment] : [];
+    const candidates = [...fromOther, ...fromEmb];
+    if (candidates.length === 0) return;
     setDraft(d => {
       const existing = new Set((d.accessoryItems ?? []).map(it => it.name.toLowerCase()));
-      const toAdd = selected.filter(name => !existing.has(name.toLowerCase()));
+      const toAdd = candidates.filter(name => !existing.has(name.toLowerCase()));
       if (toAdd.length === 0) return d;
       return { ...d, accessoryItems: [...(d.accessoryItems ?? []), ...toAdd.map(name => ({ name, qty: "1", unitPrice: "" }))] };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.otherDetails]);
+  }, [draft.otherDetails, draft.embellishment]);
 
   const addFabric     = (name = "") => setDraft(d => ({ ...d, fabricItems:    [...(d.fabricItems    ?? []), { name, qty: "1", unitPrice: "" }] }));
   const setFabric     = (i: number, k: keyof CostItem, v: string) =>
