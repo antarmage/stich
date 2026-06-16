@@ -53,7 +53,10 @@ function AuthenticatedRoutes() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={DashboardPage} />
+        {/* Non-owner staff land on their jobs page, not the revenue dashboard */}
+        <Route path="/">
+          {isOwner ? <DashboardPage /> : <Redirect to="/tailor" />}
+        </Route>
         <Route path="/orders" component={CreateOrderPage} />
         <Route path="/production" component={OrdersPage} />
         <Route path="/measurements" component={MeasurementsPage} />

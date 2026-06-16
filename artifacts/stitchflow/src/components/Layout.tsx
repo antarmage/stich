@@ -33,8 +33,8 @@ const ownerNav: NavEntry[] = [
 ];
 
 const staffNav: NavEntry[] = [
-  { kind: "link", href: "/",           icon: LayoutDashboard, label: "Dashboard" },
-  { kind: "link", href: "/production", icon: Factory,         label: "Production" },
+  { kind: "link", href: "/tailor",       icon: Scissors,  label: "My Jobs" },
+  { kind: "link", href: "/measurements", icon: Ruler,     label: "Measurements" },
 ];
 
 const receptionistNav: NavEntry[] = [

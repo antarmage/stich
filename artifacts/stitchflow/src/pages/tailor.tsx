@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { format, isToday, isPast, parseISO } from "date-fns";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Scissors, Clock, AlertTriangle, CheckCircle2, Ruler,
   ChevronRight, X, ArrowRight, Star, ClipboardCheck,
@@ -245,6 +246,8 @@ function FloorView({ order, onClose }: { order: Order; onClose: () => void }) {
 // ── Stage Logger Drawer ───────────────────────────────────────────────────────
 function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMember[]; onClose: () => void }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
   const [now, setNow] = useState(new Date());
   const [copied, setCopied] = useState(false);
   const [showPrintTag, setShowPrintTag] = useState(false);
@@ -404,7 +407,7 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
                       <span className={`flex items-center gap-1 text-[12px] font-bold ${isActive ? "text-[#C8963E]" : "text-gray-600"}`}>
                         <Timer size={11} /> {dur}
                       </span>
-                      {cost > 0 && (
+                      {isOwner && cost > 0 && (
                         <span className="text-[12px] font-bold text-purple-600">
                           ≈ ₹{Math.round(cost)}
                         </span>
@@ -423,8 +426,8 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
           )}
         </div>
 
-        {/* Footer: cost summary */}
-        {totalCost > 0 && (
+        {/* Footer: cost summary — owners only */}
+        {isOwner && totalCost > 0 && (
           <div className="border-t border-gray-200 bg-white p-4 shrink-0">
             <div className="flex items-center justify-between">
               <span className="text-[12px] text-gray-500 font-medium">Actual Production Cost So Far</span>
