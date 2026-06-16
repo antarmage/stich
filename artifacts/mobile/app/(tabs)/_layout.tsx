@@ -19,6 +19,77 @@ function useRoleFlags() {
   return { isOwner, isReceptionist, isTailor };
 }
 
+function TailorTabLayout() {
+  const colors = useColors();
+  const colorScheme = useColorScheme();
+  const safeAreaInsets = useSafeAreaInsets();
+  const isDark = colorScheme === "dark";
+  const isIOS = Platform.OS === "ios";
+  const isWeb = Platform.OS === "web";
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarStyle: {
+          position: "absolute",
+          backgroundColor: isIOS ? "transparent" : colors.background,
+          borderTopWidth: isWeb ? 1 : 0,
+          borderTopColor: colors.border,
+          elevation: 0,
+          paddingBottom: isWeb ? 0 : safeAreaInsets.bottom,
+          ...(isWeb ? { height: 84 } : {}),
+        },
+        tabBarBackground: () =>
+          isIOS ? (
+            <BlurView
+              intensity={100}
+              tint={isDark ? "dark" : "light"}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : isWeb ? (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+          ) : null,
+      }}
+    >
+      {/* Tailor sees: Scan first, then Work/Production */}
+      <Tabs.Screen
+        name="scan"
+        options={{
+          title: "Scan",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="qrcode.viewfinder" tintColor={color} size={24} />
+            ) : (
+              <Feather name="maximize" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="work"
+        options={{
+          title: "Production",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="scissors" tintColor={color} size={24} />
+            ) : (
+              <MaterialCommunityIcons name="scissors-cutting" size={22} color={color} />
+            ),
+        }}
+      />
+      {/* Hide all other tabs */}
+      <Tabs.Screen name="index"     options={{ href: null }} />
+      <Tabs.Screen name="orders"    options={{ href: null }} />
+      <Tabs.Screen name="customers" options={{ href: null }} />
+      <Tabs.Screen name="invoices"  options={{ href: null }} />
+      <Tabs.Screen name="staff"     options={{ href: null }} />
+      <Tabs.Screen name="settings"  options={{ href: null }} />
+    </Tabs>
+  );
+}
+
 function NativeTabLayout() {
   const { isOwner, isReceptionist } = useRoleFlags();
   const showCustomers = isOwner || isReceptionist;
@@ -54,7 +125,7 @@ function NativeTabLayout() {
   );
 }
 
-function ClassicTabLayout() {
+function OwnerTabLayout() {
   const colors = useColors();
   const colorScheme = useColorScheme();
   const safeAreaInsets = useSafeAreaInsets();
@@ -154,16 +225,19 @@ function ClassicTabLayout() {
             ),
         }}
       />
-      {/* Settings hidden from tab bar — accessible via Dashboard avatar button */}
+      {/* Hidden tabs */}
+      <Tabs.Screen name="scan"     options={{ href: null }} />
+      <Tabs.Screen name="work"     options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }
 
 export default function TabLayout() {
-  const { token, isLoaded } = useAuth();
+  const { token, isLoaded, user } = useAuth();
   const router = useRouter();
   const colors = useColors();
+  const { isTailor } = useRoleFlags();
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -176,8 +250,12 @@ export default function TabLayout() {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
+  if (isTailor) {
+    return <TailorTabLayout />;
+  }
+
   if (isLiquidGlassAvailable()) {
     return <NativeTabLayout />;
   }
-  return <ClassicTabLayout />;
+  return <OwnerTabLayout />;
 }
