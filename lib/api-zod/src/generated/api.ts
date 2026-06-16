@@ -32,7 +32,8 @@ export const LoginResponse = zod.object({
   "email": zod.string(),
   "role": zod.string(),
   "tenantId": zod.number(),
-  "tenantName": zod.string().nullish()
+  "tenantName": zod.string().nullish(),
+  "trialEndsAt": zod.string().nullish()
 })
 })
 
@@ -58,7 +59,8 @@ export const GetCurrentUserResponse = zod.object({
   "email": zod.string(),
   "role": zod.string(),
   "tenantId": zod.number(),
-  "tenantName": zod.string().nullish()
+  "tenantName": zod.string().nullish(),
+  "trialEndsAt": zod.string().nullish()
 })
 
 

@@ -6,6 +6,7 @@ export const tenantsTable = pgTable("tenants", {
   name: text("name").notNull(),
   phone: text("phone"),
   email: text("email"),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

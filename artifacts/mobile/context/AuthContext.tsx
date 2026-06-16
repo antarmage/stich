@@ -12,6 +12,7 @@ export interface AuthUser {
   role: string;
   tenantId: number;
   tenantName?: string | null;
+  trialEndsAt?: string | null;
 }
 
 interface AuthContextValue {

@@ -11,6 +11,7 @@ export interface JwtPayload {
   role: string;
   tenantName: string;
   persona: "owner" | "staff";
+  trialEndsAt: string | null;
 }
 
 export function signToken(payload: JwtPayload): string {

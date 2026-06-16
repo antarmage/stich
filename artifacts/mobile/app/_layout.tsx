@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { TrialExpiredScreen, useTrialExpired } from "@/components/TrialGate";
 
 // Set API base URL for Expo (runs outside web proxy)
 if (process.env["EXPO_PUBLIC_DOMAIN"]) {
@@ -55,9 +56,17 @@ function AuthGate() {
   return null;
 }
 
+function TrialGuard({ children }: { children: React.ReactNode }) {
+  const { token, isLoaded } = useAuth();
+  const trialExpired = useTrialExpired();
+  if (!isLoaded || !token) return <>{children}</>;
+  if (trialExpired) return <TrialExpiredScreen />;
+  return <>{children}</>;
+}
+
 function RootLayoutNav() {
   return (
-    <>
+    <TrialGuard>
       {/* Auth gate protects all routes outside (auth) and track/ */}
       <AuthGate />
       <Stack>
@@ -92,7 +101,7 @@ function RootLayoutNav() {
         {/* Public order tracking — no auth required */}
         <Stack.Screen name="track/[orderNumber]" options={{ headerShown: false }} />
       </Stack>
-    </>
+    </TrialGuard>
   );
 }
 

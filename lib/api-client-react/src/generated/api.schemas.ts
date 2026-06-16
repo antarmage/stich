@@ -30,6 +30,8 @@ export interface User {
   tenantId: number;
   /** @nullable */
   tenantName?: string | null;
+  /** @nullable */
+  trialEndsAt?: string | null;
 }
 
 export interface AuthResponse {

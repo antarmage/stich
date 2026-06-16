@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { Layout } from "@/components/Layout";
+import { TrialGate, TrialBanner } from "@/components/TrialGate";
 import NotFound from "@/pages/not-found";
 import LoginPage from "@/pages/login";
 import RegisterPage from "@/pages/register";
@@ -116,7 +117,9 @@ function AppRoutes() {
         {isAuthenticated ? <Redirect to="/" /> : <RegisterPage />}
       </Route>
       <Route>
-        {isAuthenticated ? <AuthenticatedRoutes /> : <Redirect to="/login" />}
+        {isAuthenticated
+          ? <TrialGate><TrialBanner /><AuthenticatedRoutes /></TrialGate>
+          : <Redirect to="/login" />}
       </Route>
     </Switch>
   );

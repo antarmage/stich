@@ -27,7 +27,8 @@ router.post("/auth/register", async (req, res): Promise<void> => {
     return;
   }
 
-  const [tenant] = await db.insert(tenantsTable).values({ name: shopName, phone, email }).returning();
+  const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  const [tenant] = await db.insert(tenantsTable).values({ name: shopName, phone, email, trialEndsAt }).returning();
   const passwordHash = await bcrypt.hash(password, 10);
   const [user] = await db
     .insert(usersTable)
@@ -92,11 +93,12 @@ router.post("/auth/register", async (req, res): Promise<void> => {
     role: user.role,
     tenantName: tenant.name,
     persona: "owner",
+    trialEndsAt: tenant.trialEndsAt?.toISOString() ?? null,
   });
 
   res.status(201).json({
     token,
-    user: { id: user.id, name: user.name, email: user.email, role: user.role, tenantId: tenant.id, tenantName: tenant.name },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, tenantId: tenant.id, tenantName: tenant.name, trialEndsAt: tenant.trialEndsAt?.toISOString() ?? null },
   });
 });
 
@@ -122,10 +124,11 @@ router.post("/auth/login", async (req, res): Promise<void> => {
         role: user.role,
         tenantName: tenant?.name ?? "",
         persona: "owner",
+        trialEndsAt: tenant?.trialEndsAt?.toISOString() ?? null,
       });
       res.json({
         token,
-        user: { id: user.id, name: user.name, email: user.email, role: user.role, tenantId: user.tenantId, tenantName: tenant?.name ?? "" },
+        user: { id: user.id, name: user.name, email: user.email, role: user.role, tenantId: user.tenantId, tenantName: tenant?.name ?? "", trialEndsAt: tenant?.trialEndsAt?.toISOString() ?? null },
       });
       return;
     }
@@ -145,10 +148,11 @@ router.post("/auth/login", async (req, res): Promise<void> => {
         role: staff.role,
         tenantName: tenant?.name ?? "",
         persona: "staff",
+        trialEndsAt: tenant?.trialEndsAt?.toISOString() ?? null,
       });
       res.json({
         token,
-        user: { id: staff.id, name: staff.name, email: staff.email ?? "", role: staff.role, tenantId: staff.tenantId, tenantName: tenant?.name ?? "" },
+        user: { id: staff.id, name: staff.name, email: staff.email ?? "", role: staff.role, tenantId: staff.tenantId, tenantName: tenant?.name ?? "", trialEndsAt: tenant?.trialEndsAt?.toISOString() ?? null },
       });
       return;
     }
@@ -162,18 +166,18 @@ router.post("/auth/logout", (_req, res): void => {
 });
 
 router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
-  const { userId, tenantId, tenantName, persona } = (req as AuthRequest).user;
+  const { userId, tenantId, tenantName, persona, trialEndsAt } = (req as AuthRequest).user;
 
   if (persona === "staff") {
     const staff = await db.query.staffTable.findFirst({ where: eq(staffTable.id, userId) });
     if (!staff) { res.status(404).json({ error: "Staff not found" }); return; }
-    res.json({ id: staff.id, name: staff.name, email: staff.email ?? "", role: staff.role, tenantId, tenantName });
+    res.json({ id: staff.id, name: staff.name, email: staff.email ?? "", role: staff.role, tenantId, tenantName, trialEndsAt });
     return;
   }
 
   const user = await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) });
   if (!user) { res.status(404).json({ error: "User not found" }); return; }
-  res.json({ id: user.id, name: user.name, email: user.email, role: user.role, tenantId, tenantName });
+  res.json({ id: user.id, name: user.name, email: user.email, role: user.role, tenantId, tenantName, trialEndsAt });
 });
 
 export default router;

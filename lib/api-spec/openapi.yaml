@@ -1315,6 +1315,8 @@ components:
           type: integer
         tenantName:
           type: ["string", "null"]
+        trialEndsAt:
+          type: ["string", "null"]
 
     # DASHBOARD
     DashboardSummary:
