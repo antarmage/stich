@@ -1,6 +1,7 @@
 import {
   useGetDashboardSummary, useGetRevenueTrend, useGetWorkerCapacity,
   useGetOrdersAtRisk, useGetOrdersKanban, useListProducts,
+  useListStaff, useListPricingRules,
 } from "@workspace/api-client-react";
 import {
   LineChart, Line, PieChart, Pie, Cell,
@@ -9,8 +10,10 @@ import {
 import {
   Users, ClipboardList, AlertTriangle, UserCog, Package,
   Clock, CheckCircle, ChevronRight, Bell, CalendarDays, ChevronDown,
-  IndianRupee,
+  IndianRupee, Scissors, X, Check,
 } from "lucide-react";
+import { useState } from "react";
+import { useLocation } from "wouter";
 import { format, parseISO } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -137,12 +140,33 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const { data: summary } = useGetDashboardSummary();
   const { data: trend }   = useGetRevenueTrend();
   const { data: capacity } = useGetWorkerCapacity();
   const { data: atRisk }  = useGetOrdersAtRisk();
   const { data: kanban }  = useGetOrdersKanban();
   const { data: lowStockResp } = useListProducts({ lowStock: true } as Parameters<typeof useListProducts>[0]);
+  const { data: staffList }    = useListStaff();
+  const { data: pricingRules } = useListPricingRules();
+
+  const [onboardDismissed, setOnboardDismissed] = useState(() =>
+    localStorage.getItem("sf_onboard_dismissed") === "1"
+  );
+
+  // Onboarding checklist steps
+  const hasStaff    = (staffList?.length    ?? 0) > 0;
+  const hasPricing  = (pricingRules?.length ?? 0) > 0;
+  const hasOrders   = (kanban?.columns ?? []).flatMap(c => c.orders).length > 0;
+  const onboardSteps = [
+    { label: "Shop created",           done: true,       path: null,           hint: "Your account is set up" },
+    { label: "Add a staff member",     done: hasStaff,   path: "/staff",       hint: "Add tailors & helpers who'll work on orders" },
+    { label: "Set up pricing rules",   done: hasPricing, path: "/pricing",     hint: "Define base prices for each garment type" },
+    { label: "Create your first order",done: hasOrders,  path: "/orders",      hint: "Take your first customer order" },
+  ];
+  const onboardDone    = onboardSteps.every(s => s.done);
+  const onboardPct     = Math.round(onboardSteps.filter(s => s.done).length / onboardSteps.length * 100);
+  const showOnboard    = !onboardDismissed && !onboardDone;
 
   const trendData = (trend ?? []).map(t => ({ day: t.month, revenue: t.revenue, orders: t.orderCount }));
 
@@ -212,6 +236,52 @@ export default function DashboardPage() {
       </header>
 
       <div className="p-5 space-y-5 max-w-screen-2xl">
+
+        {/* ── Onboarding checklist ── */}
+        {showOnboard && (
+          <div className="bg-white border border-[#C8963E]/30 rounded-xl shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-[#1C2B4A]/5 to-[#C8963E]/10 border-b border-[#C8963E]/20">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#C8963E]/15 flex items-center justify-center">
+                  <Scissors size={16} className="text-[#C8963E]" />
+                </div>
+                <div>
+                  <p className="text-[13px] font-bold text-[#1C2B4A]">Set up your boutique</p>
+                  <p className="text-[11px] text-gray-500">{onboardPct}% complete · {onboardSteps.filter(s => !s.done).length} step{onboardSteps.filter(s => !s.done).length !== 1 ? "s" : ""} remaining</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-28 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#C8963E] rounded-full transition-all" style={{ width: `${onboardPct}%` }} />
+                </div>
+                <button onClick={() => { setOnboardDismissed(true); localStorage.setItem("sf_onboard_dismissed","1"); }}
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-gray-100">
+              {onboardSteps.map((step) => (
+                <div key={step.label}
+                  className={`flex flex-col gap-1.5 px-4 py-3.5 transition-colors ${step.done ? "opacity-60" : step.path ? "hover:bg-[#F8F6F3] cursor-pointer" : ""}`}
+                  onClick={() => !step.done && step.path && navigate(step.path)}>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${step.done ? "bg-emerald-500" : "border-2 border-gray-300"}`}>
+                      {step.done && <Check size={11} className="text-white" strokeWidth={3} />}
+                    </div>
+                    <p className={`text-[12px] font-semibold ${step.done ? "text-gray-400 line-through" : "text-[#1C2B4A]"}`}>{step.label}</p>
+                  </div>
+                  <p className="text-[11px] text-gray-400 pl-7">{step.hint}</p>
+                  {!step.done && step.path && (
+                    <p className="text-[11px] font-semibold text-[#C8963E] pl-7 flex items-center gap-1">
+                      Go <ChevronRight size={11} />
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Stat cards ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

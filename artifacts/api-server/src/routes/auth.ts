@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
-import { db, tenantsTable, usersTable, staffTable } from "@workspace/db";
+import { db, tenantsTable, usersTable, staffTable, inventoryItemsTable, pricingRulesTable } from "@workspace/db";
 import { signToken } from "../lib/jwt.js";
 import { requireAuth, type AuthRequest } from "../middlewares/auth.js";
 
@@ -33,6 +33,56 @@ router.post("/auth/register", async (req, res): Promise<void> => {
     .insert(usersTable)
     .values({ tenantId: tenant.id, name: ownerName, email, passwordHash, role: "owner" })
     .returning();
+
+  // Seed default inventory (fire-and-forget — non-blocking)
+  db.insert(inventoryItemsTable).values([
+    { tenantId: tenant.id, name: "Cotton Fabric",        type: "fabric",       unit: "metre",  quantity: 20, reorderLevel: 5,  costPerUnit: 180 },
+    { tenantId: tenant.id, name: "Silk Fabric",          type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 600 },
+    { tenantId: tenant.id, name: "Georgette",            type: "fabric",       unit: "metre",  quantity: 15, reorderLevel: 3,  costPerUnit: 250 },
+    { tenantId: tenant.id, name: "Chiffon",              type: "fabric",       unit: "metre",  quantity: 15, reorderLevel: 3,  costPerUnit: 200 },
+    { tenantId: tenant.id, name: "Net",                  type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 120 },
+    { tenantId: tenant.id, name: "Satin",                type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 300 },
+    { tenantId: tenant.id, name: "Velvet",               type: "fabric",       unit: "metre",  quantity: 8,  reorderLevel: 2,  costPerUnit: 450 },
+    { tenantId: tenant.id, name: "Crepe",                type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 280 },
+    { tenantId: tenant.id, name: "Linen",                type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 350 },
+    { tenantId: tenant.id, name: "Chanderi",             type: "fabric",       unit: "metre",  quantity: 8,  reorderLevel: 2,  costPerUnit: 500 },
+    { tenantId: tenant.id, name: "Organza",              type: "fabric",       unit: "metre",  quantity: 8,  reorderLevel: 2,  costPerUnit: 200 },
+    { tenantId: tenant.id, name: "Brocade",              type: "fabric",       unit: "metre",  quantity: 5,  reorderLevel: 2,  costPerUnit: 600 },
+    { tenantId: tenant.id, name: "Dupion Silk",          type: "fabric",       unit: "metre",  quantity: 6,  reorderLevel: 2,  costPerUnit: 550 },
+    { tenantId: tenant.id, name: "Khadi",                type: "fabric",       unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 300 },
+    { tenantId: tenant.id, name: "Lining",               type: "fabric",       unit: "metre",  quantity: 20, reorderLevel: 5,  costPerUnit: 90  },
+    { tenantId: tenant.id, name: "Interlining / Fusing", type: "accessory",    unit: "metre",  quantity: 15, reorderLevel: 3,  costPerUnit: 60  },
+    { tenantId: tenant.id, name: "Padding",              type: "accessory",    unit: "pair",   quantity: 20, reorderLevel: 5,  costPerUnit: 50  },
+    { tenantId: tenant.id, name: "Buttons",              type: "accessory",    unit: "piece",  quantity: 200,reorderLevel: 50, costPerUnit: 5   },
+    { tenantId: tenant.id, name: "Zipper",               type: "accessory",    unit: "piece",  quantity: 50, reorderLevel: 10, costPerUnit: 25  },
+    { tenantId: tenant.id, name: "Invisible Zipper",     type: "accessory",    unit: "piece",  quantity: 30, reorderLevel: 8,  costPerUnit: 35  },
+    { tenantId: tenant.id, name: "Elastic",              type: "accessory",    unit: "metre",  quantity: 25, reorderLevel: 5,  costPerUnit: 18  },
+    { tenantId: tenant.id, name: "Hook & Eye",           type: "accessory",    unit: "set",    quantity: 50, reorderLevel: 10, costPerUnit: 8   },
+    { tenantId: tenant.id, name: "Snap Buttons",         type: "accessory",    unit: "piece",  quantity: 100,reorderLevel: 25, costPerUnit: 5   },
+    { tenantId: tenant.id, name: "Velcro",               type: "accessory",    unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 25  },
+    { tenantId: tenant.id, name: "Labels",               type: "accessory",    unit: "piece",  quantity: 100,reorderLevel: 25, costPerUnit: 8   },
+    { tenantId: tenant.id, name: "Lace",                 type: "trim",         unit: "metre",  quantity: 15, reorderLevel: 3,  costPerUnit: 80  },
+    { tenantId: tenant.id, name: "Cord",                 type: "trim",         unit: "metre",  quantity: 20, reorderLevel: 5,  costPerUnit: 20  },
+    { tenantId: tenant.id, name: "Bias Tape",            type: "trim",         unit: "metre",  quantity: 25, reorderLevel: 5,  costPerUnit: 15  },
+    { tenantId: tenant.id, name: "Piping",               type: "trim",         unit: "metre",  quantity: 15, reorderLevel: 3,  costPerUnit: 20  },
+    { tenantId: tenant.id, name: "Sequins",              type: "embellishment", unit: "packet", quantity: 15, reorderLevel: 3,  costPerUnit: 80  },
+    { tenantId: tenant.id, name: "Beads",                type: "embellishment", unit: "packet", quantity: 15, reorderLevel: 3,  costPerUnit: 60  },
+    { tenantId: tenant.id, name: "Mirror Work",          type: "embellishment", unit: "packet", quantity: 10, reorderLevel: 3,  costPerUnit: 150 },
+    { tenantId: tenant.id, name: "Zari Work",            type: "embellishment", unit: "metre",  quantity: 10, reorderLevel: 3,  costPerUnit: 180 },
+    { tenantId: tenant.id, name: "Kundan Stones",        type: "embellishment", unit: "packet", quantity: 8,  reorderLevel: 2,  costPerUnit: 200 },
+    { tenantId: tenant.id, name: "Thread (White)",       type: "thread",       unit: "spool",  quantity: 20, reorderLevel: 5,  costPerUnit: 35  },
+    { tenantId: tenant.id, name: "Thread (Coloured)",    type: "thread",       unit: "spool",  quantity: 15, reorderLevel: 5,  costPerUnit: 40  },
+  ]).catch(() => { /* non-critical — ignore errors */ });
+
+  // Seed default pricing rules (fire-and-forget)
+  db.insert(pricingRulesTable).values([
+    { tenantId: tenant.id, garmentType: "Saree Blouse", basePrice: 1200 },
+    { tenantId: tenant.id, garmentType: "Lehenga",      basePrice: 4500 },
+    { tenantId: tenant.id, garmentType: "Kurti",        basePrice: 800  },
+    { tenantId: tenant.id, garmentType: "Gown",         basePrice: 3500 },
+    { tenantId: tenant.id, garmentType: "Shirt",        basePrice: 700  },
+    { tenantId: tenant.id, garmentType: "Other",        basePrice: 1500 },
+  ]).catch(() => { /* non-critical */ });
 
   const token = signToken({
     userId: user.id,
