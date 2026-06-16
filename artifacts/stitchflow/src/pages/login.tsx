@@ -22,7 +22,7 @@ function GoogleIcon() {
 /* ── shop icon (store illustration) ── */
 function ShopIcon() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1C2B4A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 9l1-6h16l1 6"/>
       <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
       <path d="M5 9v11h14V9"/>
@@ -104,7 +104,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-4 mb-6">
             <div
               className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: "#EEF0FF" }}
+              style={{ background: "#E8EBF2" }}
             >
               <ShopIcon />
             </div>
@@ -124,7 +124,7 @@ export default function LoginPage() {
                 <Mail
                   size={16}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: "#4F46E5" }}
+                  style={{ color: "#1C2B4A" }}
                 />
                 <input
                   type="email"
@@ -135,12 +135,12 @@ export default function LoginPage() {
                   autoComplete="email"
                   className="w-full pl-10 pr-4 py-3 text-sm rounded-xl border outline-none transition-all"
                   style={{
-                    borderColor: "#DDD8F5",
+                    borderColor: "#C8D0DC",
                     color: "#1C2B4A",
-                    background: "#FAFAFE",
+                    background: "#F7F9FB",
                   }}
-                  onFocus={e => { e.currentTarget.style.borderColor = "#4F46E5"; e.currentTarget.style.boxShadow = "0 0 0 3px #4F46E520"; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = "#DDD8F5"; e.currentTarget.style.boxShadow = "none"; }}
+                  onFocus={e => { e.currentTarget.style.borderColor = "#1C2B4A"; e.currentTarget.style.boxShadow = "0 0 0 3px #1C2B4A20"; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#C8D0DC"; e.currentTarget.style.boxShadow = "none"; }}
                 />
               </div>
             </div>
@@ -154,7 +154,7 @@ export default function LoginPage() {
                 <Lock
                   size={16}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: "#4F46E5" }}
+                  style={{ color: "#1C2B4A" }}
                 />
                 <input
                   type={showPw ? "text" : "password"}
@@ -165,12 +165,12 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   className="w-full pl-10 pr-11 py-3 text-sm rounded-xl border outline-none transition-all"
                   style={{
-                    borderColor: "#DDD8F5",
+                    borderColor: "#C8D0DC",
                     color: "#1C2B4A",
-                    background: "#FAFAFE",
+                    background: "#F7F9FB",
                   }}
-                  onFocus={e => { e.currentTarget.style.borderColor = "#4F46E5"; e.currentTarget.style.boxShadow = "0 0 0 3px #4F46E520"; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = "#DDD8F5"; e.currentTarget.style.boxShadow = "none"; }}
+                  onFocus={e => { e.currentTarget.style.borderColor = "#1C2B4A"; e.currentTarget.style.boxShadow = "0 0 0 3px #1C2B4A20"; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = "#C8D0DC"; e.currentTarget.style.boxShadow = "none"; }}
                 />
                 <button
                   type="button"
@@ -179,8 +179,8 @@ export default function LoginPage() {
                   tabIndex={-1}
                 >
                   {showPw
-                    ? <EyeOff size={16} style={{ color: "#9E95C0" }} />
-                    : <Eye     size={16} style={{ color: "#9E95C0" }} />
+                    ? <EyeOff size={16} style={{ color: "#6B7B8E" }} />
+                    : <Eye     size={16} style={{ color: "#6B7B8E" }} />
                   }
                 </button>
               </div>
@@ -199,8 +199,8 @@ export default function LoginPage() {
                   <div
                     className="w-4 h-4 rounded flex items-center justify-center border transition-all"
                     style={{
-                      background: remember ? "#4F46E5" : "#fff",
-                      borderColor: remember ? "#4F46E5" : "#DDD8F5",
+                      background: remember ? "#1C2B4A" : "#fff",
+                      borderColor: remember ? "#1C2B4A" : "#C8D0DC",
                     }}
                   >
                     {remember && (
@@ -215,7 +215,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="text-sm font-semibold hover:underline"
-                style={{ color: "#4F46E5" }}
+                style={{ color: "#1C2B4A" }}
               >
                 Forgot password?
               </button>
@@ -233,7 +233,7 @@ export default function LoginPage() {
               type="submit"
               disabled={isPending}
               className="w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
-              style={{ background: "linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)" }}
+              style={{ background: "linear-gradient(135deg, #1C2B4A 0%, #2C4170 100%)" }}
             >
               {isPending ? "Signing in…" : "Sign in"}
             </button>
@@ -250,7 +250,7 @@ export default function LoginPage() {
           <button
             type="button"
             className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border text-sm font-semibold transition-all hover:bg-gray-50 active:scale-[0.98]"
-            style={{ borderColor: "#E5E0F5", color: "#1C2B4A" }}
+            style={{ borderColor: "#C8D0DC", color: "#1C2B4A" }}
             onClick={() => alert("Google sign-in coming soon!")}
           >
             <GoogleIcon />
@@ -260,7 +260,7 @@ export default function LoginPage() {
           {/* Create account */}
           <p className="text-center text-sm mt-5" style={{ color: "#8A7E72" }}>
             New shop?{" "}
-            <Link href="/register" className="font-semibold hover:underline" style={{ color: "#4F46E5" }}>
+            <Link href="/register" className="font-semibold hover:underline" style={{ color: "#1C2B4A" }}>
               Create an account
             </Link>
           </p>
@@ -273,7 +273,7 @@ export default function LoginPage() {
         >
           {FEATURES.map(({ icon: Icon, label, sub }) => (
             <div key={label} className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
-              <Icon size={22} style={{ color: "#4F46E5" }} strokeWidth={1.7} />
+              <Icon size={22} style={{ color: "#1C2B4A" }} strokeWidth={1.7} />
               <p className="text-[11px] font-bold leading-tight" style={{ color: "#1C2B4A" }}>{label}</p>
               <p className="text-[9.5px] leading-tight" style={{ color: "#9B8E83" }}>{sub}</p>
             </div>
@@ -283,9 +283,9 @@ export default function LoginPage() {
         {/* ── Trust badge ── */}
         <div
           className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold shadow-sm"
-          style={{ background: "rgba(255,255,255,0.80)", color: "#4F46E5", border: "1px solid #E0DCF8" }}
+          style={{ background: "rgba(255,255,255,0.80)", color: "#1C2B4A", border: "1px solid #C8D0DC" }}
         >
-          <ShieldCheck size={16} style={{ color: "#4F46E5" }} />
+          <ShieldCheck size={16} style={{ color: "#C8963E" }} />
           Trusted by 1000+ boutique owners
         </div>
       </div>
