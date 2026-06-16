@@ -35,7 +35,7 @@ const STAGE_COLOR: Record<string, { bg: string; text: string; dot: string }> = {
   pending:     { bg: "bg-gray-100",        text: "text-gray-600",    dot: "bg-gray-400" },
   in_progress: { bg: "bg-blue-100",        text: "text-blue-700",    dot: "bg-blue-500" },
   cutting:     { bg: "bg-amber-100",       text: "text-amber-700",   dot: "bg-amber-500" },
-  stitching:   { bg: "bg-purple-100",      text: "text-purple-700",  dot: "bg-purple-500" },
+  stitching:   { bg: "bg-[#1C2B4A]/10",    text: "text-[#1C2B4A]",   dot: "bg-[#1C2B4A]" },
   finishing:   { bg: "bg-[#C8963E]/15",    text: "text-[#C8963E]",   dot: "bg-[#C8963E]" },
   delivered:   { bg: "bg-green-100",       text: "text-green-700",   dot: "bg-green-500" },
 };
@@ -71,7 +71,7 @@ function StagePill({ status }: { status: string }) {
 // ── Avatar ───────────────────────────────────────────────────────────────────
 function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const initials = name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
-  const colors = ["#1C2B4A","#C8963E","#6366F1","#10B981","#F59E0B","#EF4444"];
+  const colors = ["#1C2B4A","#C8963E","#2C6E49","#10B981","#F59E0B","#EF4444"];
   const bg = colors[name.charCodeAt(0) % colors.length];
   return (
     <div style={{ width: size, height: size, background: bg, borderRadius: 8 }}
@@ -408,7 +408,7 @@ function StageLogger({ order, staff, onClose }: { order: Order; staff: StaffMemb
                         <Timer size={11} /> {dur}
                       </span>
                       {isOwner && cost > 0 && (
-                        <span className="text-[12px] font-bold text-purple-600">
+                        <span className="text-[12px] font-bold text-[#C8963E]">
                           ≈ ₹{Math.round(cost)}
                         </span>
                       )}
@@ -500,7 +500,7 @@ function ActiveOrderCard({ order, onFloor, onAdvance, onLog }: {
           </button>
           <button
             onClick={onLog}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-purple-50 text-purple-600 rounded-lg text-[11px] font-semibold hover:bg-purple-100 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 bg-[#C8963E]/10 text-[#C8963E] rounded-lg text-[11px] font-semibold hover:bg-[#C8963E]/20 transition-colors"
           >
             <Timer size={11} /> Work Log
           </button>
