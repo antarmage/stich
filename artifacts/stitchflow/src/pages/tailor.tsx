@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { format, isToday, isPast, parseISO } from "date-fns";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -7,7 +7,7 @@ import {
   Scissors, Clock, AlertTriangle, CheckCircle2, Ruler,
   ChevronRight, X, ArrowRight, Star, ClipboardCheck,
   Flame, Calendar, Eye, Package, AlertCircle, Layers, ZapOff,
-  Share2, Play, Square, Timer, Printer,
+  Share2, Play, Square, Timer, Printer, ScanLine, Search,
 } from "lucide-react";
 import { PrintTag } from "@/components/PrintTag";
 import {
@@ -526,10 +526,43 @@ export default function TailorPage() {
   const [stageLogOrder, setStageLogOrder] = useState<Order | null>(null);
   const [approved, setApproved] = useState<Set<number>>(new Set());
 
+  // ── Scan state ──
+  const [scanValue, setScanValue] = useState("");
+  const [scannedOrder, setScannedOrder] = useState<Order | null>(null);
+  const [scanError, setScanError] = useState(false);
+  const scanInputRef = useRef<HTMLInputElement>(null);
+
   const { data: kanban, isLoading } = useGetOrdersKanban();
   const { data: staff } = useListStaff();
 
   const allOrders = (kanban?.columns ?? []).flatMap(c => c.orders);
+
+  // ── Scan handler ──
+  const handleScan = (raw: string) => {
+    const q = raw.trim().toUpperCase();
+    if (!q) return;
+    const found = allOrders.find(o => o.orderNumber?.toUpperCase() === q);
+    if (found) {
+      setScannedOrder(found);
+      setScanError(false);
+    } else {
+      setScannedOrder(null);
+      setScanError(true);
+    }
+  };
+
+  const handleScanKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleScan(scanValue);
+    }
+  };
+
+  const clearScan = () => {
+    setScanValue("");
+    setScannedOrder(null);
+    setScanError(false);
+    setTimeout(() => scanInputRef.current?.focus(), 50);
+  };
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
   // Priority strip counts
@@ -599,7 +632,7 @@ export default function TailorPage() {
         {/* Page header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-[22px] font-black text-[#1C2B4A]">Master Tailor Dashboard</h1>
+            <h1 className="text-[22px] font-black text-[#1C2B4A]">My Jobs</h1>
             <p className="text-[13px] text-gray-400 mt-0.5">{format(new Date(), "EEEE, d MMMM yyyy")}</p>
           </div>
           <button
@@ -609,6 +642,97 @@ export default function TailorPage() {
           >
             <Eye size={15} /> Floor View
           </button>
+        </div>
+
+        {/* ── Scan to Start Job ── */}
+        <div
+          className="rounded-2xl overflow-hidden shadow-md"
+          style={{ background: "linear-gradient(135deg, #1C2B4A 0%, #2C4170 100%)" }}
+        >
+          <div className="flex flex-col md:flex-row items-stretch gap-0">
+
+            {/* Left: icon + label */}
+            <div className="flex items-center gap-4 px-6 py-5 shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+                <ScanLine size={24} className="text-[#C8963E]" />
+              </div>
+              <div>
+                <p className="text-white font-black text-[15px] leading-tight">Scan to Start Job</p>
+                <p className="text-white/50 text-[12px] mt-0.5">Scan tag or type order number</p>
+              </div>
+            </div>
+
+            {/* Right: input + result */}
+            <div className="flex-1 px-5 py-4 flex flex-col gap-3 border-t md:border-t-0 md:border-l border-white/10">
+
+              {/* Input row */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
+                  <input
+                    ref={scanInputRef}
+                    autoFocus
+                    value={scanValue}
+                    onChange={e => { setScanValue(e.target.value); setScanError(false); setScannedOrder(null); }}
+                    onKeyDown={handleScanKey}
+                    placeholder="e.g. SF-0042 — scan barcode or type, then press Enter"
+                    className="w-full bg-white/10 text-white placeholder-white/30 text-[13px] font-mono pl-9 pr-4 py-2.5 rounded-xl border border-white/15 outline-none focus:border-[#C8963E]/60 focus:bg-white/15 transition-all"
+                  />
+                </div>
+                <button
+                  onClick={() => handleScan(scanValue)}
+                  className="px-4 py-2.5 bg-[#C8963E] hover:bg-[#b07e30] text-white text-[13px] font-bold rounded-xl transition-colors shrink-0"
+                >
+                  Find
+                </button>
+                {(scanValue || scannedOrder || scanError) && (
+                  <button
+                    onClick={clearScan}
+                    className="p-2.5 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors shrink-0"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Result */}
+              {scannedOrder && (
+                <div className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3 border border-green-400/30">
+                  <CheckCircle2 size={18} className="text-green-400 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white font-bold text-[13px] truncate">
+                      {scannedOrder.garmentType} — {scannedOrder.customerName}
+                    </p>
+                    <p className="text-white/50 text-[11px] font-mono">{scannedOrder.orderNumber}</p>
+                  </div>
+                  <StagePill status={scannedOrder.status} />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => { setStageLogOrder(scannedOrder); clearScan(); }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#C8963E] hover:bg-[#b07e30] text-white rounded-lg text-[12px] font-bold transition-colors"
+                    >
+                      <Play size={11} fill="currentColor" /> Start Work
+                    </button>
+                    <button
+                      onClick={() => { setFloorOrder(scannedOrder); clearScan(); }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[12px] font-semibold transition-colors"
+                    >
+                      <Eye size={11} /> Details
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {scanError && (
+                <div className="flex items-center gap-2.5 bg-red-500/15 border border-red-400/30 rounded-xl px-4 py-3">
+                  <AlertCircle size={15} className="text-red-400 shrink-0" />
+                  <p className="text-[13px] text-red-300">
+                    No order found for <span className="font-mono font-bold">"{scanValue}"</span> — check the tag and try again.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Priority strip */}
