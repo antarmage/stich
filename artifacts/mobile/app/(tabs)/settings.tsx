@@ -33,7 +33,7 @@ export default function SettingsScreen() {
         style: "destructive",
         onPress: async () => {
           await clearAuth();
-          router.replace("/(auth)/login");
+          router.replace("/login");
         },
       },
     ]);
@@ -44,7 +44,7 @@ export default function SettingsScreen() {
       icon: "file-text" as const,
       label: "Invoices & Billing",
       subtitle: "View and manage all invoices",
-      onPress: () => router.push("/(tabs)/invoices"),
+      onPress: () => router.push("/invoices"),
       tint: "#C8963E",
     },
     {

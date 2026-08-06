@@ -360,7 +360,7 @@ export default function TabLayout() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!token) {
-      router.replace("/(auth)/login");
+      router.replace("/login");
     }
   }, [token, isLoaded, router]);
 

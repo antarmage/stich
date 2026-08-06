@@ -108,7 +108,7 @@ export default function DashboardScreen() {
             <Text style={[styles.roleTag, { color: colors.accent }]}>{user?.role}</Text>
           </View>
           <Pressable
-            onPress={() => router.push("/(tabs)/settings")}
+            onPress={() => router.push("/settings")}
             style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
           >
             <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
@@ -237,7 +237,7 @@ export default function DashboardScreen() {
           <Text style={[styles.shopName, { color: colors.foreground }]}>{shopName}</Text>
         </View>
         <Pressable
-          onPress={() => router.push("/(tabs)/settings")}
+          onPress={() => router.push("/settings")}
           style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
         >
           <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
@@ -264,7 +264,7 @@ export default function DashboardScreen() {
               value={summary?.totalCustomers ?? 0}
               icon="users"
               color="#1C2B4A"
-              onPress={() => router.push("/(tabs)/customers")}
+              onPress={() => router.push("/customers")}
             />
           </View>
           <View style={[styles.statsGrid, { marginTop: 10 }]}>
@@ -273,7 +273,7 @@ export default function DashboardScreen() {
               value={formatCurrency(summary?.todayRevenue ?? 0)}
               icon="trending-up"
               color={colors.accent}
-              onPress={() => router.push("/(tabs)/invoices")}
+              onPress={() => router.push("/invoices")}
             />
             <StatCard
               label="Low Stock"

@@ -309,7 +309,7 @@ export default function ScanScreen() {
               <Text style={styles.countBadgeText}>{activeOrders.length}</Text>
             </View>
           </View>
-          <Pressable onPress={() => router.push("/(tabs)/work")} style={styles.viewAllBtn}>
+          <Pressable onPress={() => router.push("/work")} style={styles.viewAllBtn}>
             <Text style={[styles.viewAllText, { color: INDIGO }]}>View all</Text>
             <Feather name="chevron-right" size={14} color={INDIGO} />
           </Pressable>

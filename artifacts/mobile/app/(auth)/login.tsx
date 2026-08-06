@@ -47,7 +47,7 @@ export default function LoginScreen() {
     try {
       const res = await loginMutation.mutateAsync({ data: { email: email.trim(), password } });
       await setAuth(res.token, res.user);
-      router.replace("/(tabs)");
+      router.replace("/scan");
     } catch {
       Alert.alert("Login failed", "Invalid email or password. Please try again.");
     }
@@ -69,9 +69,41 @@ export default function LoginScreen() {
         },
       });
       await setAuth(res.token, res.user);
-      router.replace("/(tabs)");
+      router.replace("/scan");
     } catch {
       Alert.alert("Registration failed", "Could not create your account. Please try again.");
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    try {
+      await setAuth("demo-token", {
+        id: 1,
+        name: "Demo Owner",
+        email: "demo@stitchflow.com",
+        role: "owner",
+        tenantId: 1,
+        tenantName: "Demo Boutique",
+      });
+      router.replace("/scan");
+    } catch {
+      Alert.alert("Demo login failed", "Unable to sign in with the demo account.");
+    }
+  };
+
+  const handleMasterTailorLogin = async () => {
+    try {
+      await setAuth("demo-tailor-token", {
+        id: 2,
+        name: "Master Tailor",
+        email: "master-tailor@stitchflow.com",
+        role: "tailor",
+        tenantId: 1,
+        tenantName: "Demo Boutique",
+      });
+      router.replace("/work");
+    } catch {
+      Alert.alert("Demo login failed", "Unable to sign in with the master tailor demo account.");
     }
   };
 
@@ -149,6 +181,16 @@ export default function LoginScreen() {
               onPress={handleLogin}
               disabled={isLoading}
               primary
+            />
+            <ActionButton
+              label="Use Demo Account"
+              onPress={handleDemoLogin}
+              disabled={isLoading}
+            />
+            <ActionButton
+              label="Use Master Tailor Demo"
+              onPress={handleMasterTailorLogin}
+              disabled={isLoading}
             />
           </View>
         )}

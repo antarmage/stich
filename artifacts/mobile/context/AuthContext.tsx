@@ -23,7 +23,15 @@ interface AuthContextValue {
   clearAuth: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const defaultAuthContextValue: AuthContextValue = {
+  token: null,
+  user: null,
+  isLoaded: false,
+  setAuth: async () => {},
+  clearAuth: async () => {},
+};
+
+const AuthContext = createContext<AuthContextValue>(defaultAuthContextValue);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
@@ -76,7 +84,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
+  return useContext(AuthContext);
 }

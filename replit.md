@@ -1,45 +1,77 @@
-# [Project name]
+# StitchFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+StitchFlow is a boutique operations app with a mobile client for tailors and staff plus a local API server for auth, orders, customers, and production workflows.
 
-## Run & Operate
+## Quick start
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+From the repo root:
 
-## Stack
+```bash
+cd /Users/antaryamimallick/stich/stich
+corepack enable
+pnpm install
+```
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+## Run the API server
 
-## Where things live
+```bash
+cd /Users/antaryamimallick/stich/stich
+pnpm --filter @workspace/api-server run dev
+```
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+The API runs on port `5000` by default and exposes the health endpoint at:
 
-## Architecture decisions
+```bash
+curl http://127.0.0.1:5000/api/healthz
+```
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+## Run the mobile app
 
-## Product
+```bash
+cd /Users/antaryamimallick/stich/stich/artifacts/mobile
+export EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:5000
+npx expo start --dev-client --clear --localhost
+```
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+For Android:
 
-## User preferences
+```bash
+cd /Users/antaryamimallick/stich/stich/artifacts/mobile
+npx expo run:android --variant debug
+```
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+## Build the Android release APK
 
-## Gotchas
+```bash
+cd /Users/antaryamimallick/stich/stich/artifacts/mobile/android
+./gradlew :app:assembleRelease
+```
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+Install it on a connected device:
 
-## Pointers
+```bash
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+## Useful repo commands
+
+```bash
+cd /Users/antaryamimallick/stich/stich
+pnpm run typecheck
+pnpm run build
+pnpm --filter @workspace/api-server run typecheck
+pnpm --filter @workspace/mobile run typecheck
+```
+
+## Project layout
+
+- `artifacts/api-server/` — Express API server
+- `artifacts/mobile/` — Expo Router mobile app
+- `lib/api-client-react/` — shared React API client
+- `lib/db/` — Drizzle schema and DB helpers
+- `lib/api-spec/` — OpenAPI spec and Orval config
+
+## Notes
+
+- If the mobile app cannot reach the API on a device/emulator, use your machine IP instead of `127.0.0.1` in `EXPO_PUBLIC_API_BASE_URL`.
+- For local Android testing, the API should be reachable from the emulator/device network.

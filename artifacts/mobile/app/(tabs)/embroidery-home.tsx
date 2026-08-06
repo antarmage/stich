@@ -216,7 +216,7 @@ export default function EmbroideryHomeScreen() {
               </View>
             )}
           </View>
-          <Pressable onPress={() => router.push("/(tabs)/embroidery-work")} style={styles.viewAllBtn}>
+          <Pressable onPress={() => router.push("/embroidery-work")} style={styles.viewAllBtn}>
             <Text style={[styles.viewAllText, { color: GOLD }]}>View all</Text>
             <Feather name="chevron-right" size={14} color={GOLD} />
           </Pressable>
@@ -238,7 +238,7 @@ export default function EmbroideryHomeScreen() {
             ))}
             {activeOrders.length > 5 && (
               <Pressable
-                onPress={() => router.push("/(tabs)/embroidery-work")}
+                onPress={() => router.push("/embroidery-work")}
                 style={[styles.moreBtn, { borderColor: GOLD }]}
               >
                 <Text style={[styles.moreBtnText, { color: GOLD }]}>

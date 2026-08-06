@@ -81,7 +81,7 @@ export default function MoreScreen() {
             label="Invoices"
             sub="Billing & payments"
             accent="#0369A1"
-            onPress={() => router.push("/(tabs)/invoices")}
+            onPress={() => router.push("/invoices")}
           />
         )}
 
@@ -91,7 +91,7 @@ export default function MoreScreen() {
             label="Staff"
             sub="Manage your team"
             accent="#1C2B4A"
-            onPress={() => router.push("/(tabs)/staff")}
+            onPress={() => router.push("/staff")}
           />
         )}
 
@@ -100,7 +100,7 @@ export default function MoreScreen() {
           label="Settings"
           sub="Shop preferences"
           accent="#374151"
-          onPress={() => router.push("/(tabs)/settings")}
+          onPress={() => router.push("/settings")}
         />
       </View>
 
@@ -112,7 +112,7 @@ export default function MoreScreen() {
           label="Sign out"
           accent="#DC2626"
           onPress={() => {
-            void clearAuth().then(() => router.replace("/(auth)/login"));
+            void clearAuth().then(() => router.replace("/login"));
           }}
         />
       </View>

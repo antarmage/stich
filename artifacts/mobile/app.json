@@ -34,8 +34,13 @@
       "expo-secure-store"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRo    utes": true,
+      "reactCompiler": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "17ed1f39-3dc4-4447-8dc4-8e8b160db66d"
+      }
     }
   }
 }

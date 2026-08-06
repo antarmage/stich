@@ -13,10 +13,10 @@ export default function Index() {
     const isReceptionist = user?.role === "receptionist";
     const isEmbroidery = user?.role === "embroidery";
     const isTailor = !isOwner && !isReceptionist && !isEmbroidery;
-    if (isEmbroidery) return <Redirect href="/(tabs)/embroidery-home" />;
-    if (isTailor) return <Redirect href="/(tabs)/scan" />;
-    return <Redirect href="/(tabs)" />;
+    if (isEmbroidery) return <Redirect href="/embroidery-home" />;
+    if (isTailor) return <Redirect href="/scan" />;
+    return <Redirect href="/" />;
   }
 
-  return <Redirect href="/(auth)/login" />;
+  return <Redirect href="/login" />;
 }
